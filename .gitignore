@@ -1,0 +1,86 @@
+# ===== Python =====
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.egg-info/
+.eggs/
+build/
+dist/
+pip-wheel-metadata/
+
+# Entornos virtuales
+.venv/
+venv/
+ENV/
+env/
+
+# Cobertura / pruebas
+.pytest_cache/
+.coverage
+htmlcov/
+coverage.xml
+
+# Notebooks
+.ipynb_checkpoints/
+
+# ===== Entorno y secretos =====
+.env
+.env.*
+!/.env.example
+
+# Cookies / sesiones (NO versionar)
+cookies.json
+cookies_*.json
+cookies/
+cookies_sirena.json
+cookies_ubereats.json
+**/storage_state.json
+
+# Playwright cache
+**/playwright/.cache/
+
+# ===== Logs / temporales =====
+*.log
+logs/
+tmp/
+temp/
+
+# (Opcional) si "resultados/" es generado, ignóralo:
+# resultados/
+
+# ===== Base de datos (dumps locales) =====
+*.bak
+*.mdf
+*.ldf
+*.sqlite3
+
+# ===== IDE / SO =====
+.vscode/
+*.code-workspace
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+
+# Python / entorno
+venv/
+__pycache__/
+*.pyc
+
+# Secretos / locales
+.env
+cookies.json
+cookies_*.json
+cookies/
+cookies_sirena.json
+cookies_ubereats.json
+
+# SO / editor
+.DS_Store
+Thumbs.db
+
+# Salidas locales pesadas
+resultados/

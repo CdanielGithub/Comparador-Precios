@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Productos de Sirena</title>
+  <style>
+    :root {
+      --bg: #f6f7f8;
+      --card: #fff;
+      --muted: #6b7280;
+      --price: #15803d;
+      --pill: #eef2ff;
+      --pill-text: #4338ca;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: var(--bg);
+      padding: 2rem 1rem 4rem;
+      display: grid;
+      place-items: center;
+    }
+    h1 { margin: 0 0 1rem; }
+    .wrap { width: min(980px, 100%); }
+
+    .actions {
+      display: flex; gap: .75rem; flex-wrap: wrap; align-items: center;
+      margin-bottom: 1rem;
+    }
+    input[type="text"] {
+      padding: .75rem 1rem;
+      width: min(420px, 100%);
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      font-size: 16px;
+      outline: none;
+      transition: box-shadow .15s ease, border-color .15s ease;
+      background: #fff;
+    }
+    input[type="text"]:focus {
+      border-color: #a78bfa;
+      box-shadow: 0 0 0 4px rgba(167, 139, 250, .15);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 14px;
+      margin-top: .5rem;
+    }
+
+    .producto {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 84px 1fr;
+      gap: 12px;
+      padding: 12px;
+      align-items: center;
+      transition: transform .08s ease, box-shadow .08s ease;
+    }
+    .producto:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 14px rgba(0,0,0,.06);
+    }
+
+    .thumb {
+      width: 84px; height: 84px; border-radius: 10px; overflow: hidden;
+      background: #f3f4f6; border: 1px solid var(--border);
+      display: grid; place-items: center;
+    }
+    .thumb img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+    }
+    .meta { display: grid; gap: 6px; }
+    .title {
+      margin: 0;
+      font-size: 15px; line-height: 1.3;
+    }
+    .title a {
+      color: #111827; text-decoration: none;
+    }
+    .title a:hover { text-decoration: underline; }
+
+    .row {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 10px;
+    }
+    .precio {
+      color: var(--price);
+      font-weight: 700;
+      font-size: 16px;
+      white-space: nowrap;
+    }
+    .pill {
+      font-size: 12px; color: var(--pill-text);
+      background: var(--pill);
+      border-radius: 999px;
+      padding: 4px 8px;
+      white-space: nowrap;
+    }
+    .muted { color: var(--muted); font-size: 12px; }
+    .empty {
+      margin-top: 1rem; color: var(--muted);
+      background: #fff; border: 1px dashed var(--border);
+      padding: 18px; border-radius: 12px; text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Productos de Sirena</h1>
+
+    <div class="actions">
+      <input type="text" id="buscador" placeholder="Buscar producto..." />
+      <span id="contador" class="muted"></span>
+    </div>
+
+    <div id="contenedor" class="grid"></div>
+    <div id="vacio" class="empty" style="display:none">No hay resultados.</div>
+  </div>
+
+  <script>
+    const prohibidos = ["sign up", "best sellers", "see all", "quick view"];
+    let productos = [];
+
+    const fallbackImg = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(
+      `<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><rect width='100%' height='100%' fill='#f3f4f6'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' font-family='Arial' font-size='14' fill='#9ca3af'>Sin imagen</text></svg>`
+    );
+
+    function limpiarTexto(s) {
+      return (s || "").toString().replace(/\u00a0/g, " ").trim();
+    }
+
+    function render(list) {
+      const cont = document.getElementById("contenedor");
+      const vacio = document.getElementById("vacio");
+      const count = document.getElementById("contador");
+      cont.innerHTML = "";
+
+      if (!list.length) {
+        vacio.style.display = "";
+        count.textContent = "0 resultados";
+        return;
+      }
+      vacio.style.display = "none";
+      count.textContent = `${list.length} resultado${list.length !== 1 ? "s" : ""}`;
+
+      list.forEach(p => {
+        const nombre = limpiarTexto(p.nombre);
+        const precio = limpiarTexto(p.precio_raw || p.precio || "");
+        const url = p.url || p.product_url || null;         // backend puede mandarlo como url o product_url
+        const img = p.image_url || null;
+        const categoria = limpiarTexto(p.categoria || "");
+
+        // filtros de “basura”
+        const esProhibido = prohibidos.some(x => nombre.toLowerCase().includes(x));
+        if (!nombre || !precio || esProhibido) return;
+
+        const card = document.createElement("div");
+        card.className = "producto";
+        card.innerHTML = `
+          <div class="thumb">
+            <img src="${img || fallbackImg}" alt="">
+          </div>
+          <div class="meta">
+            <h3 class="title">
+              ${
+                url
+                  ? `<a href="${url}" target="_blank" rel="noopener noreferrer">${nombre}</a>`
+                  : `${nombre}`
+              }
+            </h3>
+            <div class="row">
+              <span class="precio">${precio}</span>
+              ${categoria ? `<span class="pill" title="Categoría">${categoria}</span>` : `<span class="pill" style="visibility:hidden">_</span>`}
+            </div>
+          </div>
+        `;
+        cont.appendChild(card);
+      });
+    }
+
+    function filtrar(texto) {
+      const t = (texto || "").toLowerCase();
+      if (!t) return productos.slice();
+      return productos.filter(p => (p.nombre || "").toLowerCase().includes(t));
+    }
+
+    // Carga inicial
+    fetch("http://127.0.0.1:5000/productos/sirena")
+      .then(r => r.json())
+      .then(data => {
+        // El backend puede devolver {nombre, precio} ó con extras {product_url, image_url, categoria}
+        // Convertimos "precio" a "precio_raw" si hace falta para que el render sea uniforme
+        productos = (data || []).map(p => ({
+          ...p,
+          precio_raw: p.precio_raw || p.precio || ""
+        }));
+        render(productos);
+      })
+      .catch(err => {
+        document.getElementById("vacio").style.display = "";
+        document.getElementById("vacio").textContent = "Error cargando productos.";
+        console.error(err);
+      });
+
+    // Buscador en tiempo real
+    document.getElementById("buscador").addEventListener("input", e => {
+      render(filtrar(e.target.value));
+    });
+  </script>
+</body>
+</html>
