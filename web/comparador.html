@@ -7,25 +7,36 @@
 <style>
   :root{
     --bg:#0b1018; --panel:#0e1424; --card:#101831; --muted:#93a4c1; --text:#e6edf7;
-    --ring:#22c55e; --accent:#7a5cff; --border:#1d2842; --chip:#0b1939;
-    --purple:#6c4cff; --purple2:#8b6cff;
+    --ring:#22c55e; --accent:#5b46ff; --border:#1d2842; --chip:#0b1939;
+    --pill-a:#1e293b; --pill-b:#0f172a; --pill-br:#334155;
+    --g1:#23d17a; --g2:#149e4f;
+    --best-bg:#0f172a;
+    --badge-bg:#0b5; --badge-fg:#002;
+    --warn:#f59e0b; --warn-bg:#fff7ed; --warn-br:#fed7aa;
+  }
+  :root.light{
+    --bg:#eef3ff; --panel:#f7f9ff; --card:#ffffff; --muted:#5b6a84; --text:#0d1424;
+    --ring:#16a34a; --accent:#5b46ff; --border:#d9e2f6; --chip:#e9eeff;
+    --best-bg:#f8fafc; --badge-bg:#eff6ff; --badge-fg:#0b1224;
+    --warn:#b45309; --warn-bg:#fff7ed; --warn-br:#fde3c7;
   }
   *{box-sizing:border-box} html,body{height:100%}
-  body{margin:0; font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial; color:var(--text); background:var(--bg);}
-  /* Fondo sobrio en negro con sutil gradiente */
-  .hero{position:fixed; inset:0; z-index:0; pointer-events:none; background:
-    radial-gradient(60% 40% at 50% -10%, rgba(0,0,0,.65), transparent 60%),
-    radial-gradient(50% 45% at 100% 120%, rgba(0,0,0,.45), transparent 60%),
-    radial-gradient(50% 45% at 0% 120%, rgba(0,0,0,.45), transparent 60%);
-    filter:saturate(110%);}
+  body{margin:0; font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial; color:var(--text); background:var(--bg)}
 
-  header{position:sticky; top:0; z-index:3; backdrop-filter:saturate(150%) blur(10px);
-    background: linear-gradient(90deg,#0f172acc,#0b1224cc); border-bottom:1px solid #ffffff14}
+  /* ====== HEADER ====== */
+  header{
+    position:sticky; top:0; z-index:5; backdrop-filter:saturate(150%) blur(10px);
+    background:linear-gradient(90deg,#0e1322cc,#0c1326cc);
+    border-bottom:1px solid #ffffff14
+  }
+  :root.light header{
+    background:linear-gradient(180deg,#ffffffcc,#f6f9ffcc);
+    border-bottom:1px solid #dfe6fb;
+  }
   .nav{max-width:1200px;margin:0 auto;display:flex;gap:14px;align-items:center;padding:14px 18px}
   .brand{display:flex;gap:10px;align-items:center;font-weight:900;letter-spacing:.2px;font-size:20px;white-space:nowrap}
-  .brand .gem{width:28px;height:28px;border-radius:8px;background:conic-gradient(from 210deg at 50% 50%,#2dd4bf 0 25%,#22c55e 0 55%,#7dd3fc 0 100%);}
+  .brand .gem{width:28px;height:28px;border-radius:8px;background:conic-gradient(from 210deg at 50% 50%,#2dd4bf 0 25%,#22c55e 0 55%,#7dd3fc 0 100%)}
 
-  /* === Logos en el header (a la derecha de Comparador X) === */
   .header-logos{flex:0 1 min(44vw,520px); overflow:hidden; margin-left:6px; border-radius:14px}
   .logo-track{display:flex; gap:12px; width:max-content; animation:logoscroll 18s linear infinite}
   .logo-track img{
@@ -33,110 +44,188 @@
     background:#0c1426; padding:6px 12px; border-radius:999px; border:1px solid #12213c;
     filter: drop-shadow(0 2px 6px rgba(0,0,0,.25));
   }
+  :root.light .logo-track img{
+    background:#ffffff; border-color:#e8edfb; filter: drop-shadow(0 2px 6px rgba(16,24,40,.10));
+  }
   .logo-track img:hover{transform:translateY(-1px); transition:transform .15s}
   @keyframes logoscroll { from{transform:translateX(0)} to{transform:translateX(-50%)} }
   @media (max-width: 820px){ .header-logos{display:none} }
 
-  .tabs{margin-left:auto;display:flex;gap:6px;align-items:center}
-  .tab{padding:8px 12px;border-radius:999px;border:1px solid #ffffff22;background:#00000024;color:#fff;font-weight:700;font-size:12px;cursor:pointer}
-  .tab.active{background:#fff;color:#0b1020}
-  .cartBtn{position:relative;margin-left:8px}
-  .cartCount{position:absolute; top:-6px; right:-6px; background:#22c55e; color:#032012; font-weight:900; font-size:11px; border-radius:999px; padding:2px 6px; border:1px solid #08331f}
+  .spacer{flex:1}
+  .icon-pill,.pill,.cartBtn{
+    border:1px solid var(--pill-br);
+    background:linear-gradient(135deg,var(--pill-a),var(--pill-b));
+    color:#f1f5f9; border-radius:999px; padding:8px 12px;
+    display:inline-flex; align-items:center; gap:8px; cursor:pointer; font-weight:800;
+    box-shadow:0 6px 16px rgba(3,7,18,.25), inset 0 0 0 1px rgba(255,255,255,.04);
+    transition:transform .15s, border-color .15s;
+  }
+  :root.light .icon-pill,:root.light .pill,:root.light .cartBtn{
+    background:linear-gradient(180deg,#ffffff,#f2f6ff);
+    border-color:#dfe6fb; color:#0f172a; box-shadow:0 6px 16px rgba(16,24,40,.10);
+  }
+  .icon-pill:hover,.pill:hover,.cartBtn:hover{ border-color:#3b4f75; transform:translateY(-1px) }
+  :root.light .icon-pill:hover,:root.light .pill:hover,:root.light .cartBtn:hover{ border-color:#cdd8f0 }
+  .icon{width:20px;height:20px;fill:currentColor}
+  .cartBtn{position:relative}
+  .cartCount{position:absolute; top:-6px; right:-6px; background:#22c55e; color:#062313; font-weight:900; font-size:11px; border-radius:999px; padding:2px 6px; border:2px solid #0b1018}
+  :root.light .cartCount{ border-color:#ffffff }
 
   .wrap{position:relative; z-index:2; max-width:1200px;margin:24px auto;padding:0 18px}
+
   .panel{background:linear-gradient(180deg,#0f162dcc,#0d1427cc);border:1px solid var(--border);border-radius:18px;padding:16px;box-shadow:0 10px 30px #00000044}
+  :root.light .panel{background:#fff}
   .panel-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .panel--flat{background:transparent !important; border:0 !important; box-shadow:none !important; padding:0 !important}
+
   .kpis{display:flex;gap:10px}
   .chip{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:#0b1939;border:1px solid #2b3f78;color:#dbeafe}
+  :root.light .chip{background:#161e33;border-color:#2a3a5f;color:#e2e8f0}
+
   .controls{display:grid;grid-template-columns:repeat(12,1fr);gap:12px}
   .controls .field{grid-column:span 12}
-  @media(min-width:900px){ .controls .field--q{grid-column:span 8} .controls .field--limit{grid-column:span 2} .controls .field--sort{grid-column:span 2}}
+  @media(min-width:900px){
+    .controls .field--q{grid-column:span 7}
+    .controls .field--limit{grid-column:span 2}
+    .controls .field--sort{grid-column:span 3}
+  }
   label{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--muted)}
-  input[type="text"],input[type="number"],select{background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:12px 14px;outline:none;transition:border-color .2s, box-shadow .2s}
+  input[type="text"],input[type="number"],select{background:var(--card);color:var(--text);border:1px solid(var(--border));border-radius:12px;padding:12px 14px;outline:none;transition:border-color .2s, box-shadow .2s}
   input:focus,select:focus{border-color:#22c55e99; box-shadow:0 0 0 3px #22c55e33 inset}
-  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
-  .btn{appearance:none;border:0;padding:12px 16px;border-radius:12px;font-weight:800;background:linear-gradient(135deg,#22c55e,#16a34a);color:#07150e;cursor:pointer;box-shadow:0 8px 18px rgba(34,197,94,.25)}
-  .btn.secondary{background:linear-gradient(135deg,#334155,#1f2937);color:#e5e7eb;border:1px solid #3b4b6a;box-shadow:none}
-  .status{font-size:12px;color:var(--muted)}
+  :root.light input[type="text"],:root.light select{background:#ffffff;color:#0d1424;border-color:#d9e2f6}
 
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px;margin-top:16px}
-  .card{background:linear-gradient(180deg,#0f172acc,#0b1224cc);border:1px solid var(--border);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:12px;box-shadow:0 0 0 1px #ffffff05 inset, 0 10px 28px #00000066;transition:transform .15s, box-shadow .15s, border-color .15s}
+  .card{background:linear-gradient(180deg,#0f172acc,#0b1224cc);border:1px solid var(--border);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:12px;transition:transform .15s, box-shadow .15s, border-color .15s}
   .card:hover{transform: translateY(-2px); box-shadow:0 12px 36px #00000077; border-color:#2a3b66}
   .card h3{margin:0;font-size:16px}
   .subtle{color:var(--muted);font-size:12px}
+  :root.light .card{ background:#ffffff; border-color:#e5eaf8; box-shadow:0 6px 24px rgba(16,24,40,.06), 0 1px 2px rgba(16,24,40,.04) }
+  :root.light .card:hover{ border-color:#cfd8ee; box-shadow:0 12px 28px rgba(16,24,40,.09), 0 2px 4px rgba(16,24,40,.06) }
 
-  .best{position:relative; display:flex;gap:12px;align-items:center;border:1px dashed #14532d;padding:12px 90px 12px 12px;border-radius:14px;background:#052e1a}
-  .best img{width:64px;height:64px;object-fit:cover;border-radius:12px;background:#0b1220;border:1px solid var(--border)}
-  .badge{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:#0b5;color:#002;font-weight:800;font-size:12px}
+  /* ====== BLOQUE PRODUCTO ====== */
+  .best{
+    position:relative;
+    display:grid;
+    grid-template-columns: 72px 1fr;
+    gap:12px; align-items:start;
+    border:1px dashed rgba(50,65,97,.35);
+    padding:12px; border-radius:14px; background:var(--best-bg);
+    overflow:hidden;
+  }
+  :root.light .best{ border-color:#e2e8f0 }
+  .best img{
+    grid-column:1; grid-row:1 / span 2;
+    width:64px;height:64px;object-fit:contain;border-radius:12px;background:#0b1220;border:1px solid var(--border)
+  }
+  :root.light .best img{background:#f3f6ff;border-color:#e8edfb}
+  .best .content{grid-column:2; min-width:0;}
+  .badge{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:var(--badge-bg);color:var(--badge-fg);font-weight:800;font-size:12px;line-height:1;width:auto;max-width:100%;white-space:nowrap}
   .price{font-weight:900}
 
-  .error{background:#3f1d1d;border:1px solid #7f1d1d;color:#fecaca;padding:12px;border-radius:12px;margin:12px 0}
-  .empty{color:#9ca3af;text-align:center;padding:28px;border:1px dashed #334155;border-radius:14px}
-
-  /* Controles rápidos de canasta */
-  .icon-btn{width:44px;height:44px;border-radius:999px;border:0;cursor:pointer;display:inline-grid;place-items:center;background:radial-gradient(120% 120% at 50% 0%, #23d17a 0%, #149e4f 60%); box-shadow:0 10px 18px rgba(20,158,79,.35); position:relative}
-  .icon-btn svg{width:22px;height:22px;fill:#062313}
-  .cart-quick{position:absolute; right:10px; top:10px; display:flex; align-items:center; gap:8px}
-  .qty{width:58px; padding:8px 10px; border-radius:10px; border:1px solid var(--border); background:var(--card); color:var(--text)}
-  /* feedback “check” al agregar */
-  .icon-btn.ok::after{
-    content:"✓"; position:absolute; inset:0; display:grid; place-items:center; 
-    background:rgba(34,197,94,.95); color:#052015; font-weight:900; border-radius:999px;
-    transform:scale(0); opacity:0; animation:pop .65s ease forwards;
+  .badge-rec{background:var(--badge-bg);color:var(--badge-fg);border:0}
+  :root.light .badge-rec{
+    background:#22c55e; color:#062313; border:1px solid #16a34a;
+    box-shadow:0 6px 16px rgba(22,163,74,.20);
   }
-  @keyframes pop{ 10%{transform:scale(.3);opacity:.2} 50%{transform:scale(1);opacity:1} 100%{transform:scale(1);opacity:1} }
 
-  /* Tabla canasta */
+  .actions-row{
+    grid-column: 1 / -1;
+    display:grid;
+    grid-template-columns: 48px 1fr 48px;
+    align-items:center;
+    margin-top:10px;
+  }
+  .trash-btn{
+    justify-self:start;
+    width:44px; height:44px; border-radius:999px; border:1px solid var(--pill-br);
+    background:linear-gradient(135deg,#334155,#1f2937); color:#e5e7eb;
+    display:grid; place-items:center; cursor:pointer;
+  }
+  .trash-btn svg{ width:20px; height:20px; fill:#e5e7eb }
+
+  .qty-wrap{ justify-self:center; display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border-radius:999px; background:rgba(34,197,94,.08); border:1px solid rgba(34,197,94,.35)}
+  .qty-lab{font-size:11px; font-weight:800; opacity:.9}
+  .best .qty{width:60px; text-align:center; padding:6px 8px; border-radius:10px; border:1px solid var(--border); background:var(--card); color:var(--text); font-weight:800; font-size:14px}
+  :root.light .best .qty{ background:#ffffff; border-color:#d9e2f6; color:#0d1424 }
+
+  .cart-wrap{ justify-self:end; position:relative; }
+  .icon-btn{width:44px;height:44px;border-radius:999px;border:0;cursor:pointer;display:inline-grid;place-items:center;
+    background:radial-gradient(120% 120% at 50% 0%, var(--g1) 0%, var(--g2) 60%); box-shadow:0 10px 18px rgba(20,158,79,.20)}
+  .icon-btn svg{width:22px;height:22px;fill:#062313}
+  .add-badge{
+    position:absolute; top:-6px; right:-6px; width:18px; height:18px; border-radius:999px;
+    background:#22c55e; color:#052015; display:none; font-weight:900; font-size:12px; line-height:18px; text-align:center;
+    border:2px solid #0b1018; z-index:2;
+  }
+  :root.light .add-badge{ border-color:#fff }
+
+  /* ====== TABLA CANASTA ====== */
   .tbl{width:100%; border-collapse:separate; border-spacing:0 8px; margin-top:8px}
   .tbl th{font-size:12px; color:#9fb0cc; text-align:left; padding:6px 8px}
   .tbl td{background:#0b1224; border:1px solid #1b2743; padding:10px 8px; border-radius:10px}
-  .tbl tr td:first-child{border-top-left-radius:12px; border-bottom-left-radius:12px}
-  .tbl tr td:last-child{border-top-right-radius:12px; border-bottom-right-radius:12px}
+  :root.light .tbl td{ background:#f6f8ff; border-color:#e8edfb }
+  .tbl input.qty{ min-width:80px; padding:10px 12px; font-size:16px; font-weight:800; text-align:center; }
 
-  /* Chat — estilo tipo widget */
-  .chat-fab{position:fixed;right:22px;bottom:22px;width:56px;height:56px;border-radius:999px;border:0;
-    cursor:pointer;display:grid;place-items:center;background:linear-gradient(135deg,var(--purple),var(--purple2));
-    box-shadow:0 10px 18px rgba(108,76,255,.35); z-index:6}
-  .chat-fab svg{width:24px;height:24px;fill:#fff}
-  .chat-panel{position:fixed;right:22px;bottom:92px;width:360px;max-height:70vh;display:none;flex-direction:column;
-    background:#fff;border-radius:18px; box-shadow:0 20px 50px rgba(0,0,0,.45); overflow:hidden; z-index:7; border:1px solid #e6e6f0}
-  .chat-panel.open{display:flex}
-  .chat-head{background:linear-gradient(180deg,var(--purple2),var(--purple));color:#fff;display:flex;align-items:center;justify-content:space-between;padding:12px 14px}
-  .chat-title{font-weight:900}
-  .chat-body{padding:12px;background:#f6f7fb;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
-  .chat-msg{max-width:85%;padding:10px 12px;border-radius:14px}
-  .chat-user{align-self:flex-end;background:#e0ebff;color:#0b1224; font-weight:700}
-  .chat-assist{align-self:flex-start;background:#ffffff;border:1px solid #e6e6f0;color:#111827}
-  .chat-input{display:flex;gap:8px;padding:10px;border-top:1px solid #ececf4;background:#fff}
-  .chat-input input{flex:1;background:#f5f6fb;color:#0b1224;border:1px solid #e6e6f0;border-radius:10px;padding:10px}
-  .chat-input button{background:linear-gradient(135deg,var(--purple),var(--purple2));border:0;border-radius:10px;color:#fff;font-weight:800;padding:10px 14px}
+  /* ===== Botones — genéricos ===== */
+  .btn{
+    appearance:none; border:1px solid #2a3a5f; background:linear-gradient(135deg,#1f2a44,#0f172a);
+    color:#e6edf7; border-radius:12px; padding:10px 14px; font-weight:900; cursor:pointer;
+    box-shadow:0 8px 18px rgba(0,0,0,.25);
+  }
+  .btn.secondary{ background:linear-gradient(180deg,#0f172a,#0b1224); color:#cbd5e1; border-color:#223256 }
+  .btn:hover{ transform:translateY(-1px); border-color:#3b4f75 }
 
-  /* Globo previo (tooltip) */
-  .chat-tip{position:fixed; right:90px; bottom:104px; background:#ffffff; color:#0b1224; border:1px solid #e4e7f0;
-    border-radius:14px; padding:12px 14px; width:250px; box-shadow:0 10px 30px rgba(0,0,0,.25); z-index:7}
-  .chat-tip .title{display:block; font-weight:900; color:#0f172a; margin-bottom:6px; font-size:14px}
-  .chat-tip::after{content:""; position:absolute; right:-8px; bottom:20px; width:0; height:0; border-left:8px solid #ffffff; border-top:8px solid transparent; border-bottom:8px solid transparent; filter:drop-shadow(0 0 0 #e4e7f0)}
-  .chat-tip.hide{display:none}
+  :root.light #panelCanasta .btn{
+    background:linear-gradient(135deg,#e9efff,#dbe4ff);
+    color:#0f172a; border-color:#cbd8ff; box-shadow:0 6px 16px rgba(92,107,192,.25);
+  }
+  :root.light #panelCanasta .btn.secondary{
+    background:linear-gradient(135deg,#ffe9ec,#ffdbe3);
+    color:#7a2535; border-color:#ffd0da; box-shadow:0 6px 16px rgba(244,114,182,.20);
+  }
 
-  footer{position:relative; z-index:2; color:#7b8eaa;text-align:center;padding:28px 12px}
+  .btn-icon{
+    width:42px; height:42px; border-radius:12px; display:grid; place-items:center; padding:0; border:1px solid #2a3a5f;
+    background:linear-gradient(180deg,#111827,#0b1224); cursor:pointer;
+  }
+  .btn-icon svg{ width:20px; height:20px; fill:#e5e7eb }
+  :root.light #panelCanasta .btn-icon{
+    background:linear-gradient(135deg,#fff1f2,#ffe4e6);
+    border-color:#fecdd3;
+  }
+  :root.light #panelCanasta .btn-icon svg{ fill:#7a2535 }
+
+  /* ===== CHAT ===== */
+  .chat-launch{position:fixed; right:18px; bottom:18px; z-index:10001; background:linear-gradient(135deg,#22c55e,#16a34a); color:#062313; border:0; border-radius:999px; width:56px; height:56px; display:grid; place-items:center}
+  .chat-launch svg{width:28px;height:28px}
+  .chat-hint{position:fixed; right:86px; bottom:26px; z-index:10002; background:#0b1224; color:#e6edf7; border:1px solid #1b2743; padding:10px 12px; border-radius:12px; font-weight:800; font-size:12px; white-space:nowrap; opacity:0; transform:translateY(6px); transition:opacity .25s, transform .25s}
+  :root.light .chat-hint{background:#fff;color:#0d1424;border-color:#d9e2f6}
+  .chat-panel{position:fixed; right:16px; bottom:86px; width:min(420px,92vw); background:var(--panel); color:var(--text); border:1px solid var(--border); border-radius:16px; display:none; z-index:10003; box-shadow:0 20px 60px rgba(0,0,0,.45)}
+  .chat-header{display:flex; align-items:center; justify-content:space-between; padding:12px 14px; font-weight:900; border-bottom:1px solid var(--border)}
+  .chat-title{display:flex; align-items:center; gap:8px}
+  .chat-body{max-height:320px; overflow:auto; padding:12px}
+  .msg{display:inline-block; background:#0b1224; color:#e6edf7; padding:8px 10px; border-radius:12px; margin:8px 0; white-space:pre-wrap}
+  :root.light .msg{background:#eef3ff; color:#0d1424}
+  .msg.me{background:#1a2b55; margin-left:auto}
+  .msg.typing{opacity:.8}
+  .chat-footer{display:flex; gap:8px; padding:12px; border-top:1px solid var(--border)}
+  .chat-input{flex:1; padding:10px 12px; border-radius:12px; border:1px solid var(--border); background:var(--card); color:var(--text)}
+  .chat-send{padding:10px 14px; border-radius:12px; border:0; font-weight:900; background:linear-gradient(135deg,#22c55e,#16a34a); color:#062313; cursor:pointer}
+  .chat-close{background:transparent; border:0; color:var(--text); width:32px; height:32px; font-size:22px; font-weight:900; line-height:32px; text-align:center; border-radius:8px; cursor:pointer}
+  .chat-close:hover{background:#00000022}
 </style>
 </head>
 <body>
-  <div class="hero"></div>
-
   <header>
     <div class="nav">
       <div class="brand"><div class="gem"></div>Comparador X</div>
 
-      <!-- Logos de supermercados con animación -->
       <div class="header-logos" aria-label="Tiendas incluidas">
         <div class="logo-track">
-          <!-- Secuencia 1 -->
           <img alt="Sirena"    src="https://sirena.do/assets/logo/logo.svg?v=20221013">
           <img alt="Carrefour" src="https://logos-world.net/wp-content/uploads/2020/12/Carrefour-Logo-700x394.png">
           <img alt="Plaza Lama" src="https://ecommerce-image-catalog.s3.amazonaws.com/Plaza+Lama/Logo+Plaza+Lama+Border+Blanco.png">
           <img alt="Olé"       src="https://www.hiperole.com.do/wp-content/uploads/2023/10/olelogo120.png">
-          <!-- Secuencia 2 (duplicada para scroll continuo) -->
           <img alt="Sirena"    src="https://sirena.do/assets/logo/logo.svg?v=20221013">
           <img alt="Carrefour" src="https://logos-world.net/wp-content/uploads/2020/12/Carrefour-Logo-700x394.png">
           <img alt="Plaza Lama" src="https://ecommerce-image-catalog.s3.amazonaws.com/Plaza+Lama/Logo+Plaza+Lama+Border+Blanco.png">
@@ -144,42 +233,25 @@
         </div>
       </div>
 
-      <div class="tabs" style="margin-left:auto">
-        <button class="tab active" id="tabBuscar">Buscar</button>
-        <button class="tab" id="tabCanasta">Canasta</button>
-        <button class="icon-btn cartBtn" id="goCanasta" title="Ver canasta">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm10 0a2 2 0 1 0 .001 3.999A2 2 0 0 0 17 18zM6 6h14l-2 8H8l-2-8zM3 4h2l3.6 12H19a1 1 0 0 0 .97-.757l2.2-8.8A1 1 0 0 0 21.2 4H6.42l-.3-1A2 2 0 0 0 4.2 2H3z"/></svg>
-          <span class="cartCount" id="cartCount">0</span>
-        </button>
-      </div>
+      <div class="spacer"></div>
+
+      <button class="icon-pill" id="btnHome" title="Inicio">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 8h-3v9h-5v-6H11v6H6v-9H3l9-8z"/></svg>
+        <span>Home</span>
+      </button>
+      <button class="pill" id="btnTheme" title="Cambiar tema">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg>
+        <span>Tema</span>
+      </button>
+      <button class="cartBtn" id="goCanasta" title="Ver canasta">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm10 0a2 2 0 1 0 .001 3.999A2 2 0 0 0 17 18zM6 6h14l-2 8H8l-2-8zM3 4h2l3.6 12H19a1 1 0 0 0 .97-.757l2.2-8.8A1 1 0 0 0 21.2 4H6.42l-.3-1A2 2 0 0 0 4.2 2H3z"/></svg>
+        <span class="cartCount" id="cartCount">0</span>
+      </button>
     </div>
   </header>
 
-  <!-- Globo previo (tooltip) -->
-  <div class="chat-tip" id="chatTip">
-    <span class="title">Asistente</span>
-    Hola, soy el chatbot del Comparador X. Pregunta por precios o canastas.
-  </div>
-
-  <!-- FAB y panel de chat -->
-  <button class="chat-fab" id="chatFab" title="Asistente">
-    <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0-9 9c0 1.7.5 3.3 1.4 4.7L3 21l4.4-1.3A9 9 0 1 0 12 3z"/></svg>
-  </button>
-
-  <div class="chat-panel" id="chatPanel">
-    <div class="chat-head">
-      <div class="chat-title">Asistente</div>
-      <button class="btn secondary" id="chatClose" style="padding:6px 10px">Cerrar</button>
-    </div>
-    <div class="chat-body" id="chatBody"></div>
-    <form class="chat-input" id="chatForm">
-      <input id="chatText" type="text" placeholder="Escribe tu pregunta…" autocomplete="off" />
-      <button>Enviar</button>
-    </form>
-  </div>
-
   <div class="wrap">
-    <div class="panel" id="panelBuscar">
+    <div class="panel panel--flat" id="panelBuscar">
       <div class="panel-title">
         <h3 style="margin:0">Buscar y comparar</h3>
         <div class="kpis">
@@ -191,7 +263,7 @@
       <div class="controls">
         <div class="field field--q">
           <label>Buscar
-            <input id="q" type="text" placeholder="ej: arroz campos 10 lb, leche, yuca…" value="arroz">
+            <input id="q" type="text" placeholder="ej: arroz campos 10 lb, leche, yuca…">
           </label>
         </div>
         <div class="field field--limit">
@@ -209,15 +281,9 @@
         </div>
       </div>
 
-      <div class="row">
-        <button id="go" class="btn">Buscar</button>
-        <span class="status" id="status"></span>
-      </div>
-
+      <div class="row"><span class="status" id="status"></span></div>
       <div id="errors"></div>
-      <div id="results" class="grid" style="margin-top:12px">
-        <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
-      </div>
+      <div id="results" class="grid" style="margin-top:12px"></div>
     </div>
 
     <div class="panel" id="panelCanasta" style="display:none">
@@ -233,11 +299,7 @@
       <div id="basketEmpty" class="empty">Tu canasta está vacía.</div>
       <table class="tbl" id="basketTable" style="display:none">
         <thead>
-          <tr>
-            <th style="width:52%">Producto</th>
-            <th>Cantidad</th>
-            <th></th>
-          </tr>
+          <tr><th style="width:52%">Producto</th><th>Cantidad</th><th style="width:64px"></th></tr>
         </thead>
         <tbody id="basketBody"></tbody>
       </table>
@@ -246,247 +308,508 @@
     </div>
   </div>
 
-  <footer>API: <code>http://localhost:5000</code></footer>
+  <!-- CHAT -->
+  <button class="chat-launch" id="openChat" title="Chat" aria-label="Chat">
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4a2 2 0 0 0-2 2v14l4-3h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zM7 10a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/></svg>
+  </button>
+  <div class="chat-hint" id="chatHint">¿Necesitas ayuda? Chatea conmigo 💬</div>
+  <div class="chat-panel" id="chatPanel" role="dialog" aria-modal="true" aria-labelledby="chatTitle">
+    <div class="chat-header">
+      <div class="chat-title" id="chatTitle">Asistente</div>
+      <button class="chat-close" id="closeChat" title="Cerrar" aria-label="Cerrar">×</button>
+    </div>
+    <div class="chat-body" id="chatBody">
+      <div class="msg">¡Hola! ¿En qué te ayudo con tu comparación de precios?</div>
+    </div>
+    <div class="chat-footer">
+      <input class="chat-input" id="chatInput" placeholder="Escribe tu mensaje…" />
+      <button class="chat-send" id="chatSend">Enviar</button>
+    </div>
+  </div>
 
 <script>
-  // ---------- CONFIG ----------
-  const API_BASE = "http://localhost:5000";
+  /* === Tema === */
+  const root = document.documentElement;
+  function setTheme(mode){ root.classList.toggle('light', mode==='light'); localStorage.theme = mode; }
+  function toggleTheme(){ setTheme(root.classList.contains('light') ? 'dark' : 'light'); }
+  setTheme(localStorage.theme || 'dark');
+  document.getElementById('btnTheme').addEventListener('click', toggleTheme);
+
+  /* === Navegación Home/Canasta === */
+  const panelBuscar=document.getElementById('panelBuscar'), panelCanasta=document.getElementById('panelCanasta');
+  document.getElementById('btnHome').addEventListener('click', ()=>{ panelBuscar.style.display="block"; panelCanasta.style.display="none"; window.scrollTo({top:0,behavior:'smooth'}); });
+  document.getElementById('goCanasta').addEventListener('click', ()=>{ panelBuscar.style.display="none"; panelCanasta.style.display="block"; });
+
+  /* === API_BASE dinámico (túnel vs local) === */
+  const onTunnel = /\.trycloudflare\.com$/i.test(location.hostname);
+  const API_BASE_TUNNEL = 'https://elderly-one-jail-chosen.trycloudflare.com'; // <- ajusta si cambias el subdominio
+  const API_BASE_LOCAL  = "http://localhost:5000";
+  const API_BASE = onTunnel ? API_BASE_TUNNEL : API_BASE_LOCAL;
+
   const API_PATH = "/comparar";
-  const FORCE_DB = "db";
   const TIENDAS_ORDEN = ["Olé","Carrefour","Plaza Lama","Sirena"];
-  const CHAT_API = `${API_BASE}/chat`;
 
-  // ---------- CHAT UI ----------
-  const chatFab   = document.getElementById('chatFab');
-  const chatPanel = document.getElementById('chatPanel');
-  const chatClose = document.getElementById('chatClose');
-  const chatBody  = document.getElementById('chatBody');
-  const chatForm  = document.getElementById('chatForm');
-  const chatText  = document.getElementById('chatText');
-  const chatTip   = document.getElementById('chatTip');
-
-  const chatHistory = [];
-  function addMsg(role, text){
-    const div = document.createElement('div');
-    div.className = `chat-msg ${role==='user'?'chat-user':'chat-assist'}`;
-    div.textContent = text;
-    chatBody.appendChild(div);
-    chatBody.scrollTop = chatBody.scrollHeight;
-  }
-  function openChat(){ chatPanel.classList.add('open'); chatText.focus(); chatTip.classList.add('hide'); }
-  chatFab.onclick = openChat;
-  chatClose.onclick = () => chatPanel.classList.remove('open');
-  // Oculta el tip a los 6s si no abren
-  setTimeout(()=>{ chatTip.classList.add('hide'); }, 6000);
-
-  chatForm.addEventListener('submit', async (e)=>{
-    e.preventDefault();
-    const msg = chatText.value.trim(); if(!msg) return;
-    addMsg('user', msg); chatHistory.push({role:'user', content: msg}); chatText.value='';
-    try{
-      const res = await fetch(CHAT_API, {
-        method:'POST', headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({ message: msg, history: chatHistory })
-      });
-      const data = await res.json();
-      addMsg('assistant', data.reply || '(sin respuesta)');
-      chatHistory.push({role:'assistant', content: data.reply || ''});
-    }catch(err){ addMsg('assistant','⚠️ '+ err.message); }
-  });
-
-  // ---------- APP ----------
-  const $ = sel => document.querySelector(sel);
+  const $ = s => document.querySelector(s);
   const statusEl=$("#status"), errorsEl=$("#errors"), resultsEl=$("#results"), kpiCount=$("#kpiCount"), kpiTime=$("#kpiTime");
-  const btn=$("#go");
-  const tabBuscar=$("#tabBuscar"), tabCanasta=$("#tabCanasta");
-  const panelBuscar=$("#panelBuscar"), panelCanasta=$("#panelCanasta");
-  const goCanasta=$("#goCanasta"), cartCount=$("#cartCount");
-  const basketEmpty=$("#basketEmpty"), basketTable=$("#basketTable"), basketBody=$("#basketBody");
-  const statusCart=$("#statusCart"), calcBtn=$("#calc"), clearBasketBtn=$("#clearBasket");
+  const escapeHtml = s => (s??"").replace(/[&<>"']/g, m=>({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[m]));
+  const encodeAttr = s => (s??"").replace(/"/g,"&quot;");
+  const keyFor = q => (q||'').trim().toLowerCase();
 
-  // --- Estado de canasta
-  const cart = new Map();
-  function totalItems(){ let t=0; for(const it of cart.values()) t+=it.cantidad; return t; }
-  function updateCartBadge(){ cartCount.textContent = totalItems(); }
-  function upsertCart(q, qty){
-    const k=(q||"").trim().toLowerCase(); if(!k) return;
-    const prev = cart.get(k);
-    const nueva = (prev?.cantidad||0) + qty;
-    cart.set(k, { q, cantidad: Math.max(1, nueva) });
-    updateCartBadge(); renderBasket();
-  }
-  function setCartQty(k, qty){ qty=Math.max(1,parseInt(qty||1,10)); const it=cart.get(k); if(!it) return; it.cantidad=qty; cart.set(k,it); updateCartBadge(); }
-  function removeFromCart(k){ cart.delete(k); updateCartBadge(); renderBasket(); }
-  function clearBasket(){ cart.clear(); updateCartBadge(); renderBasket(); }
-  function renderBasket(){
-    const items = [...cart.values()];
-    if(!items.length){ basketEmpty.style.display="block"; basketTable.style.display="none"; $("#canastaResultado").innerHTML=""; return; }
-    basketEmpty.style.display="none"; basketTable.style.display="table";
-    basketBody.innerHTML = items.map(it=>{
-      const k = it.q.toLowerCase();
-      return `<tr data-key="${k}">
-        <td>${escapeHtml(it.q)}</td>
-        <td><input class="qty" type="number" min="1" value="${it.cantidad}" /></td>
-        <td><button class="btn secondary btn-remove">Quitar</button></td>
-      </tr>`;
-    }).join("");
+  function renderErrors(errores){
+    errorsEl.innerHTML="";
+    const keys = Object.keys(errores||{});
+    if(!keys.length) return;
+    const div = document.createElement("div");
+    div.className = "error";
+    div.innerHTML = `<strong>Error:</strong><br>` +
+      keys.map(k=>`<b>${escapeHtml(k)}:</b> ${escapeHtml(String(errores[k]))}`).join("<br>");
+    errorsEl.appendChild(div);
   }
 
+  /* ======= Utilidades de precio ======= */
+  function parseMoney(input){
+    if (typeof input === 'number' && isFinite(input)) return input;
+    if (input == null) return null;
+    let s = String(input).trim();
+    s = s.replace(/[^0-9.,\s-]/g, '').replace(/\s+/g,'');
+    if (!s) return null;
+
+    const hasComma = s.includes(','), hasDot = s.includes('.');
+    if (hasComma && hasDot){
+      const last = Math.max(s.lastIndexOf(','), s.lastIndexOf('.'));
+      const decSep = s[last], thouSep = decSep === ',' ? '.' : ',';
+      s = s.split(thouSep).join(''); s = s.replace(decSep, '.');
+      const n = parseFloat(s); return isFinite(n) ? n : null;
+    }
+    if (hasComma && !hasDot){
+      if (/,(\d{3})$/.test(s)){ s = s.replace(/,/g,''); return +s; }
+      if (/^\d+,\d{1,3}$/.test(s)){ s = s.replace(',', '.'); return +s; }
+      s = s.replace(/,/g,''); return isFinite(+s) ? +s : null;
+    }
+    if (!hasComma && hasDot){
+      if (/\.(\d{3})$/.test(s) && !/\.\d{1,2}$/.test(s)){ s = s.replace(/\./g,''); return +s; }
+      const n = parseFloat(s); return isFinite(n) ? n : null;
+    }
+    const n = parseFloat(s); return isFinite(n) ? n : null;
+  }
+  function extractPriceFromText(str){
+    if(!str) return null;
+    const m = String(str).match(/(\d{1,3}(?:[.,\s]\d{3})+(?:[.,]\d{2})?|\d+[.,]\d{2})/);
+    return m ? parseMoney(m[1]) : null;
+  }
+  function formatDOP(val){
+    const n = parseMoney(val);
+    if (n == null || !isFinite(n)) return 'DOP 0.00';
+    return 'DOP ' + n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  }
+  function fixScale(n){
+    if (n != null && isFinite(n) && n > 0 && n < 5) return +(n*100).toFixed(2);
+    return n;
+  }
+
+  const PRICE_KEYS = ['precio_unit','unit_price','unitPrice','price','precio','price_num','precio_num','amount'];
+  const RAW_KEYS   = ['precio_raw','precio_text','price_raw','price_text','label_price','raw'];
+
+  function pickUnitPrice(d){
+    const cands = [];
+    for (const k of PRICE_KEYS){
+      if (d && d[k]!=null){
+        const v = fixScale(parseMoney(d[k]));
+        if (v!=null) cands.push(v);
+      }
+    }
+    for (const k of RAW_KEYS){
+      if (d && d[k]!=null){
+        const v = fixScale(extractPriceFromText(d[k]));
+        if (v!=null) cands.push(v);
+      }
+    }
+    if (!cands.length) return null;
+
+    const hi = cands.filter(x => x >= 50);
+    if (hi.length) return hi[0];
+
+    const mid = cands.filter(x => x >= 5);
+    if (mid.length) return mid.sort((a,b)=>b-a)[0];
+
+    return cands[0];
+  }
   function imgOrPlaceholder(src){
     if (src) return src;
     return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(
       `<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100'><rect width='100' height='100' fill='#0b1220'/><text x='50' y='55' font-size='10' text-anchor='middle' fill='#475569'>sin imagen</text></svg>`
     );
   }
-  function renderErrors(errores){
-    errorsEl.innerHTML=""; const keys=Object.keys(errores||{}); if(!keys.length) return;
-    const div=document.createElement("div"); div.className="error";
-    div.innerHTML=`<strong>Errores:</strong><br>` + keys.map(k=>`<b>${k}:</b> ${errores[k]}`).join("<br>");
-    errorsEl.appendChild(div);
+
+  function collectCandidates(node, out, depth=0){
+    if(!node || depth>3) return;
+    if(Array.isArray(node)){ node.forEach(n=>collectCandidates(n,out,depth+1)); return; }
+    if (typeof node==='object'){
+      const cand = reconcilePrice(node);
+      if(cand){ out.push(cand); }
+      for(const v of Object.values(node)){ if(v && typeof v==='object') collectCandidates(v,out,depth+1); }
+    }
+  }
+  function reconcilePrice(obj){
+    let num = null;
+    for(const k of ['precio_num','precio','price_num','price','unit_price','unitPrice','amount']){
+      if(obj?.[k]!=null){ num = parseMoney(obj[k]); break; }
+    }
+    let text = null;
+    for(const k of ['precio_raw','precio_text','price_raw','price_text','label_price','raw']){
+      if(obj?.[k]!=null){ text = String(obj[k]); break; }
+    }
+    const txtCandidate = extractPriceFromText(text);
+    if (num!=null && txtCandidate!=null){ if (num < 100 && txtCandidate >= 300) num = txtCandidate; }
+    else if (num==null && txtCandidate!=null){ num = txtCandidate; }
+    num = fixScale(num);
+    if (num==null) return null;
+    return {...obj, precio_num:num, precio_raw:formatDOP(num),
+      tienda: obj.tienda ?? obj.store ?? obj.market ?? obj.shop ?? '—',
+      nombre: obj.nombre ?? obj.title ?? obj.name ?? ''};
+  }
+  function pickBestFromGroup(g){
+    const cand=[]; collectCandidates(g,cand,0);
+    if(!cand.length){ const c = reconcilePrice(g?.mejor); return c || null; }
+    return cand.reduce((a,b)=> b.precio_num < a.precio_num ? b : a);
   }
 
-  function cardCartControls(qDefault){
-    return `<div class="cart-quick">
-      <input type="number" class="qty" min="1" value="1" />
-      <button class="icon-btn add-to-cart" title="Agregar a la canasta" data-q="${encodeAttr(qDefault || '')}">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm10 0a2 2 0 1 0 .001 3.999A2 2 0 0 0 17 18zM6 6h14l-2 8H8l-2-8zM3 4h2l3.6 12H19a1 1 0 0 0 .97-.757l2.2-8.8A1 1 0 0 0 21.2 4H6.42l-.3-1A2 2 0 0 0 4.2 2H3z"/></svg>
-      </button>
-    </div>`;
+  /* ======= Logos por tienda ======= */
+  const STORE_LOGOS = {
+    "sirena":"https://sirena.do/assets/logo/logo.svg?v=20221013",
+    "carrefour":"https://logos-world.net/wp-content/uploads/2020/12/Carrefour-Logo-700x394.png",
+    "plaza lama":"https://ecommerce-image-catalog.s3.amazonaws.com/Plaza+Lama/Logo+Plaza+Lama+Border+Blanco.png",
+    "olé":"https://www.hiperole.com.do/wp-content/uploads/2023/10/olelogo120.png",
+    "ole":"https://www.hiperole.com.do/wp-content/uploads/2023/10/olelogo120.png"
+  };
+  function logoForStore(name){
+    if(!name) return null;
+    const n = String(name).toLowerCase();
+    for(const k of Object.keys(STORE_LOGOS)){
+      if(n.includes(k)) return STORE_LOGOS[k];
+    }
+    return null;
   }
 
   function renderResultados(data){
+    const resultsEl=document.getElementById('results');
     resultsEl.innerHTML="";
-    const grupos=data?.grupos||[]; kpiCount.textContent=`${grupos.length} grupos`;
-    kpiTime.textContent = data?.meta?.elapsed_ms!=null ? `${data.meta.elapsed_ms} ms` : "";
+    const grupos=data?.grupos||[]; document.getElementById('kpiCount').textContent=`${grupos.length} grupos`;
+    document.getElementById('kpiTime').textContent = data?.meta?.elapsed_ms!=null ? `${data.meta.elapsed_ms} ms` : "";
     if(!grupos.length){ resultsEl.innerHTML = `<div class="empty">Sin resultados.</div>`; return; }
+
     for(const g of grupos){
+      const best = pickBestFromGroup(g);
       const card=document.createElement("div"); card.className="card";
       const title=document.createElement("h3");
       const pres=g.presentacion? ` <span class="subtle">(${escapeHtml(g.presentacion)})</span>` : "";
       title.innerHTML=`${escapeHtml(g.producto || g.referencia || "Producto")}${pres}`; card.appendChild(title);
 
-      if(g.mejor && g.mejor.precio_num!=null){
-        const best=document.createElement("div"); best.className="best";
-        best.innerHTML=`${cardCartControls(g.producto || g.mejor.nombre || '')}
-          <img src="${imgOrPlaceholder(g.mejor.image_url)}" alt="">
-          <div>
-            <div class="badge">Mejor precio • ${escapeHtml(g.mejor.tienda || "—")}</div>
-            <div class="price" style="margin-top:6px;">${g.mejor.precio_raw ? escapeHtml(g.mejor.precio_raw) : ("DOP " + g.mejor.precio_num)}</div>
-            <div class="subtle">${escapeHtml(g.mejor.nombre || "")}</div>
-            <div class="subtle">Categoría: ${escapeHtml(g.mejor.categoria || "—")}</div>
+      if(best){
+        const qLabel = g.producto || best.nombre || "";
+        const k      = keyFor(qLabel);
+        const inCart = cart.has(k);
+
+        const bestBox=document.createElement("div"); bestBox.className="best";
+        bestBox.innerHTML=`
+          <img src="${imgOrPlaceholder(best.image_url)}" alt="">
+          <div class="content">
+            <div class="badge">Mejor precio • ${escapeHtml(best.tienda || "—")}</div>
+            <div class="price" style="margin-top:8px;">${formatDOP(best.precio_num)}</div>
+            <div class="subtle">${escapeHtml(best.nombre || "")}</div>
+            <div class="subtle">Categoría: ${escapeHtml(best.categoria || "—")}</div>
+          </div>
+
+          <div class="actions-row">
+            <button class="trash-btn remove-from-cart" data-q="${encodeAttr(qLabel)}" title="Quitar de la canasta" ${inCart ? '' : 'style="visibility:hidden"'}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4l-1-1h-5l-1 1H5v2h14V4zM6 7h12v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V7zm3 3h2v8H9v-8zm4 0h2v8h-2v-8z"/></svg>
+            </button>
+
+            <div class="qty-wrap" title="Cantidad">
+              <span class="qty-lab">Cant</span>
+              <input type="number" class="qty" min="1" value="1" />
+            </div>
+
+            <div class="cart-wrap">
+              <span class="add-badge"${inCart ? ' style="display:block"' : ''}>✓</span>
+              <button class="icon-btn add-to-cart" data-q="${encodeAttr(qLabel)}" title="Agregar a la canasta">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm10 0a2 2 0 1 0 .001 3.999A2 2 0 0 0 17 18zM6 6h14l-2 8H8l-2-8zM3 4h2l3.6 12H19a1 1 0 0 0 .97-.757l2.2-8.8A1 1 0 0 0 21.2 4H6.42l-.3-1A2 2 0 0 0 4.2 2H3z"/></svg>
+              </button>
+            </div>
           </div>`;
-        card.appendChild(best);
+        card.appendChild(bestBox);
       }
       resultsEl.appendChild(card);
     }
   }
 
-  async function run(){
-    try{
-      btn.disabled=true; errorsEl.innerHTML="";
-      resultsEl.innerHTML = `<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>`;
-      statusEl.textContent="Buscando…";
-      const q=$("#q").value.trim(), limit=$("#limit").value||"0", sort=$("#sort").value;
-      const url=`${API_BASE}${API_PATH}?q=${encodeURIComponent(q)}&limit=${encodeURIComponent(limit)}&sort=${encodeURIComponent(sort)}&source=${FORCE_DB}&stores=${encodeURIComponent(TIENDAS_ORDEN.join(","))}`;
-      const res = await fetch(url);
-      if(!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      renderErrors(data.errores); renderResultados(data);
-      statusEl.textContent=`OK • ${data.grupos?.length ?? 0} grupos`;
-    }catch(err){
-      console.error(err);
-      errorsEl.innerHTML = `<div class="error"><strong>Error:</strong> ${String(err)}</div>`;
-      statusEl.textContent = "Error";
-    }finally{
-      btn.disabled=false;
-    }
+  /* ======= Carrito / Canasta ======= */
+  const cart = new Map();
+  function totalItems(){ let t=0; for(const it of cart.values()) t+=it.cantidad; return t; }
+  function updateCartBadge(){ const el=document.getElementById('cartCount'); if(el) el.textContent = totalItems(); }
+  function upsertCart(q, qty){ const k=keyFor(q); if(!k) return; const prev = cart.get(k); const nueva = (prev?.cantidad||0) + qty; cart.set(k, { q, cantidad: Math.max(1, nueva) }); updateCartBadge(); renderBasket(); syncCardState(k); }
+  function setCartQty(k, qty){ qty=Math.max(1,parseInt(qty||1,10)); const it=cart.get(k); if(!it) return; it.cantidad=qty; cart.set(k,it); updateCartBadge(); }
+  function removeFromCart(k){ const low=keyFor(k); cart.delete(low); updateCartBadge(); renderBasket(); syncCardState(low); }
+  function clearBasket(){ const keys=[...cart.keys()]; cart.clear(); updateCartBadge(); renderBasket(); keys.forEach(syncCardState); }
+
+  function syncCardState(k){
+    document.querySelectorAll('.add-to-cart').forEach(btn=>{
+      const q=btn.getAttribute('data-q')||''; const myk=keyFor(q);
+      if(myk===k){
+        const best = btn.closest('.best');
+        const badge = best.querySelector('.add-badge');
+        const trash = best.querySelector('.remove-from-cart');
+        const inCart = cart.has(k);
+        if(inCart){
+          if(badge) badge.style.display='block';
+          if(trash){ trash.style.visibility='visible'; }
+        }else{
+          if(badge) badge.style.display='none';
+          if(trash){ trash.style.visibility='hidden'; }
+        }
+      }
+    });
+  }
+  const syncAllCardStates = ()=> document.querySelectorAll('.add-to-cart').forEach(btn=>syncCardState(keyFor(btn.getAttribute('data-q')||'')));
+
+  const basketEmpty=$("#basketEmpty"), basketTable=$("#basketTable"), basketBody=$("#basketBody");
+  function renderBasket(){
+    const items = [...cart.values()];
+    if(!items.length){ basketEmpty.style.display="block"; basketTable.style.display="none"; document.getElementById("canastaResultado").innerHTML=""; return; }
+    basketEmpty.style.display="none"; basketTable.style.display="table";
+    basketBody.innerHTML = items.map(it=>{
+      const k = keyFor(it.q);
+      return `<tr data-key="${k}">
+        <td>${escapeHtml(it.q)}</td>
+        <td><input class="qty" type="number" min="1" value="${it.cantidad}" /></td>
+        <td style="text-align:right">
+          <button class="btn-icon btn-remove" title="Quitar">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4l-1-1h-5l-1 1H5v2h14V4zM6 7h12v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V7zm3 3h2v8H9v-8zm4 0h2v8h-2v-8z"/></svg>
+          </button>
+        </td>
+      </tr>`;
+    }).join("");
   }
 
+  document.getElementById("basketBody").addEventListener("input", (ev)=>{
+    if(ev.target.classList.contains("qty")){
+      const tr = ev.target.closest("tr"); const k = tr?.getAttribute("data-key"); const v = parseInt(ev.target.value||"1",10); setCartQty(k, v);
+    }
+  });
+  document.getElementById("basketBody").addEventListener("click", (ev)=>{
+    if(ev.target.closest(".btn-remove")){
+      const tr = ev.target.closest("tr"); const k = tr?.getAttribute("data-key"); removeFromCart(k);
+    }
+  });
+  document.getElementById("clearBasket").addEventListener("click", clearBasket);
+
+  /* ======= Canasta: Calcular ======= */
   async function calcularCanasta(){
     try{
-      statusCart.textContent = "Calculando…";
+      document.getElementById("statusCart").textContent = "Calculando…";
       const body = [...cart.values()].map(x => ({ q: x.q, cantidad: x.cantidad }));
-      const res = await fetch(`${API_BASE}/canasta`, {
-        method:"POST", headers: { "Content-Type":"application/json" }, body: JSON.stringify(body)
-      });
+      const res = await fetch(`${API_BASE}/canasta`, { method:"POST", headers: { "Content-Type":"application/json" }, body: JSON.stringify(body) });
       if(!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       renderCanastaResultado(data);
-      statusCart.textContent = "OK";
+      document.getElementById("statusCart").textContent = "OK";
     }catch(e){
       console.error(e);
-      statusCart.textContent = "Error";
-      $("#canastaResultado").innerHTML = `<div class="error"><strong>Error:</strong> ${String(e)}</div>`;
+      document.getElementById("statusCart").textContent = "Error";
+      document.getElementById("canastaResultado").innerHTML = `<div class="error"><strong>Error:</strong> ${escapeHtml(String(e))}</div>`;
     }
   }
-  function renderCanastaResultado(data){
-    const cont = $("#canastaResultado");
-    if(!data || !data.recomendacion){
-      cont.innerHTML = `<div class="empty">Sin recomendación (agrega productos o intenta de nuevo).</div>`; return;
+  document.getElementById("calc").addEventListener("click", calcularCanasta);
+
+  function renderSavingsBlock(ahorros, totalesPorTienda, tiendaRec){
+    let rows = [];
+    if (ahorros && Object.keys(ahorros).length){
+      rows = Object.entries(ahorros).map(([t, diff]) => [t, parseMoney(diff) || 0]);
+    } else if (totalesPorTienda && Object.keys(totalesPorTienda).length && tiendaRec){
+      const best = parseMoney(totalesPorTienda[tiendaRec]) || 0;
+      rows = Object.entries(totalesPorTienda).map(([t, total]) => [t, Math.max(0, (parseMoney(total)||0) - best)]);
+    } else {
+      return "";
     }
+    rows.sort((a,b)=> b[1]-a[1]);
+    const htmlRows = rows.map(([t, diff]) => `
+      <div class="row" style="justify-content:space-between;align-items:center;gap:10px">
+        <div class="store" style="font-weight:800">${escapeHtml(t)}</div>
+        <div class="val" style="font-weight:900">${formatDOP(diff)}</div>
+      </div>`).join("");
+    return `
+      <div class="card" style="margin-top:14px">
+        <h3 style="margin:0">Ahorro</h3>
+        <div class="subtle" style="margin-top:4px">
+          Ahorro al elegir <b>${escapeHtml(tiendaRec || "la tienda recomendada")}</b> frente a cada tienda.
+        </div>
+        <div class="savings" style="margin-top:8px;display:grid;gap:8px">${htmlRows}</div>
+      </div>`;
+  }
+  function renderCanastaResultado(data){
+    const cont = document.getElementById("canastaResultado");
+    if(!data || !data.recomendacion){ cont.innerHTML = `<div class="empty">Sin recomendación (agrega productos o intenta de nuevo).</div>`; return; }
     const rec = data.recomendacion;
-    const total = (rec.total || 0).toFixed(2);
     const falt = rec.faltantes || 0;
 
     let detalle = "";
+    let totalSeguro = 0;
+
     if(Array.isArray(rec.detalle)){
-      const rows = rec.detalle.slice(0, 8).map(d=>{
-        const precio = d.precio_unit!=null ? `DOP ${d.precio_unit}` : "—";
-        const sub = d.subtotal!=null ? `DOP ${d.subtotal.toFixed(2)}` : "—";
+      const rows = rec.detalle.slice(0, 200).map(d=>{
+        const qty = Math.max(1, parseInt(d.cantidad || 1, 10));
+        let unit = pickUnitPrice(d);
+        unit = fixScale(unit);
+        const subCalc = (unit!=null && isFinite(unit)) ? +(unit * qty).toFixed(2) : null;
+        if (subCalc!=null) totalSeguro += subCalc;
         return `<tr>
           <td>${escapeHtml(d.q || "")}</td>
-          <td class="subtle">${d.cantidad || 1}</td>
-          <td>${precio}</td>
-          <td>${sub}</td>
+          <td class="subtle">${qty}</td>
+          <td>${unit!=null ? formatDOP(unit) : "—"}</td>
+          <td>${subCalc!=null ? formatDOP(subCalc) : "—"}</td>
         </tr>`;
       }).join("");
       detalle = `<table class="tbl"><thead><tr><th>Producto</th><th>Cnt</th><th>Unit</th><th>Subt</th></tr></thead><tbody>${rows}</tbody></table>`;
     }
 
+    const totales = data.totales_por_tienda || (data.tiendas ? Object.fromEntries(Object.entries(data.tiendas).map(([k,v]) => [k, v?.total||0])) : null);
+    const ahorroHTML = renderSavingsBlock(data.ahorros, totales, rec.tienda);
+
+    const logo = logoForStore(rec.tienda) || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Crect width='100' height='100' fill='%230b1220'/%3E%3C/svg%3E";
+
     cont.innerHTML = `
       <div class="best" style="margin-top:10px">
-        <div>
-          <div class="badge">Recomendación</div>
+        <img src="${logo}" alt="${escapeHtml(rec.tienda || "Tienda")}">
+        <div class="content">
+          <div class="badge badge-rec">Recomendación</div>
           <div class="price" style="margin-top:6px;">${escapeHtml(rec.tienda || "Tienda")}</div>
-          <div class="subtle">Total estimado: <b>DOP ${total}</b> • Faltantes: ${falt}</div>
+          <div class="subtle">Total estimado: <b>${formatDOP(totalSeguro)}</b> • Faltantes: ${falt}</div>
         </div>
       </div>
-      ${detalle}`;
+      ${detalle}
+      ${ahorroHTML}
+      ${totales ? `<div class="card" style="margin-top:14px"><h3 style="margin:0">Totales por tienda</h3>${Object.entries(totales).map(([t, v])=>`<div class="row" style="justify-content:space-between;gap:10px;margin-top:8px"><div>${escapeHtml(t)}</div><div style="font-weight:900">${formatDOP(v)}</div></div>`).join("")}</div>` : ""}
+    `;
   }
 
-  // Delegaciones
-  let tDeb; $("#q").addEventListener("input", ()=>{clearTimeout(tDeb); tDeb=setTimeout(run,220);});
-  btn.addEventListener("click", run);
-  tabBuscar.addEventListener("click", ()=>{tabBuscar.classList.add("active");tabCanasta.classList.remove("active");panelBuscar.style.display="block";panelCanasta.style.display="none";});
-  tabCanasta.addEventListener("click", ()=>{tabCanasta.classList.add("active");tabBuscar.classList.remove("active");panelBuscar.style.display="none";panelCanasta.style.display="block";});
-  goCanasta.addEventListener("click", ()=>{ tabCanasta.click(); });
-
-  resultsEl.addEventListener("click", (ev)=>{
-    const btn = ev.target.closest(".add-to-cart"); if(!btn) return;
-    const wrap = btn.closest(".cart-quick"); const qtyEl = wrap?.querySelector(".qty");
-    const qty = Math.max(1, parseInt(qtyEl?.value||"1",10)); const q = btn.getAttribute("data-q") || "";
-    upsertCart(q, qty);
-    btn.classList.remove('ok'); void btn.offsetWidth; btn.classList.add('ok'); // re-trigger anim
-  });
-  basketBody.addEventListener("input", (ev)=>{
-    if(ev.target.classList.contains("qty")){
-      const tr = ev.target.closest("tr"); const k = tr?.getAttribute("data-key");
-      const v = parseInt(ev.target.value||"1",10); setCartQty(k, v);
+  /* ====== Eventos en tarjetas ====== */
+  document.getElementById("results").addEventListener("click", (ev)=>{
+    const btn = ev.target.closest(".add-to-cart"); 
+    const del = ev.target.closest(".remove-from-cart");
+    if(btn){
+      const best = btn.closest(".best"); const qtyEl = best?.querySelector(".qty");
+      const qty = Math.max(1, parseInt(qtyEl?.value||"1",10)); const q = btn.getAttribute("data-q") || "";
+      upsertCart(q, qty);
+    }
+    if(del){
+      const q = del.getAttribute("data-q") || "";
+      removeFromCart(q);
     }
   });
-  basketBody.addEventListener("click", (ev)=>{
-    if(ev.target.classList.contains("btn-remove")){
-      const tr = ev.target.closest("tr"); const k = tr?.getAttribute("data-key"); removeFromCart(k);
+
+  /* ====== Buscar ====== */
+  let tDeb;
+  document.getElementById("q").addEventListener("input", ()=>{ clearTimeout(tDeb); tDeb=setTimeout(run,220); });
+  document.getElementById("q").addEventListener("keydown", (e)=>{ if(e.key==="Enter"){ e.preventDefault(); run(); }});
+  document.getElementById("limit").addEventListener("change", run);
+  document.getElementById("sort").addEventListener("change", run);
+
+  async function run(){
+    try{
+      document.getElementById('errors').innerHTML=""; document.getElementById('results').innerHTML = ""; document.getElementById('status').textContent="Buscando…";
+      const q=document.getElementById("q").value.trim(), limit=document.getElementById("limit").value||"0", sort=document.getElementById("sort").value;
+      const url=`${API_BASE}${API_PATH}?q=${encodeURIComponent(q)}&limit=${encodeURIComponent(limit)}&sort=${encodeURIComponent(sort)}&stores=${encodeURIComponent(TIENDAS_ORDEN.join(","))}`;
+      const res = await fetch(url);
+      if(!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      renderErrors(data.errores);
+      renderResultados(data);
+      document.getElementById('status').textContent=`OK • ${data.grupos?.length ?? 0} grupos`;
+      syncAllCardStates();
+    }catch(err){
+      console.error(err);
+      document.getElementById('errors').innerHTML = `<div class="error"><strong>Error:</strong> ${escapeHtml(String(err))}</div>`;
+      document.getElementById('status').textContent = "Error";
     }
-  });
-  clearBasketBtn.addEventListener("click", ()=>{ clearBasket(); });
-  calcBtn.addEventListener("click", ()=>{ calcularCanasta(); });
+  }
 
-  // helpers
-  function escapeHtml(s){ return (s??"").replace(/[&<>"']/g, m=>({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[m])); }
-  function encodeAttr(s){ return (s??"").replace(/"/g, "&quot;"); }
+  /* ===== Chat hint & panel toggle ===== */
+  (function(){ const chatHint=document.getElementById("chatHint"); chatHint.style.opacity=1; chatHint.style.transform='translateY(0)'; setTimeout(()=>{ chatHint.style.opacity=0; chatHint.style.transform='translateY(6px)'; },5000); })();
 
-  // inicio
+  const chatPanel = document.getElementById('chatPanel');
+  const openChatBtn = document.getElementById('openChat');
+  const closeChatBtn = document.getElementById('closeChat');
+  const chatBody = document.getElementById('chatBody');
+  const chatInput = document.getElementById('chatInput');
+  const chatSend = document.getElementById('chatSend');
+
+  function toggleChat(open){
+    const willOpen = open ?? (chatPanel.style.display === 'none' || chatPanel.style.display === '');
+    chatPanel.style.display = willOpen ? 'block' : 'none';
+    if(willOpen) chatInput.focus();
+  }
+  openChatBtn.addEventListener('click', ()=>toggleChat(true));
+  closeChatBtn.addEventListener('click', ()=>toggleChat(false));
+
+  /* ======== CHATBOT: envío y respuesta ======== */
+  function addMsg(text, cls=''){
+    const div = document.createElement('div');
+    div.className = 'msg' + (cls ? ' ' + cls : '');
+    div.textContent = text;
+    chatBody.appendChild(div);
+    chatBody.scrollTop = chatBody.scrollHeight;
+    return div;
+  }
+
+  function normalizeBotText(payload){
+    if(!payload) return '';
+    if (typeof payload === 'string') return payload;
+    // OpenAI-like
+    if (payload.choices?.[0]?.message?.content) return payload.choices[0].message.content;
+    if (payload.choices?.[0]?.text) return payload.choices[0].text;
+    // Generic keys
+    return payload.reply ?? payload.text ?? payload.answer ?? payload.message ?? payload.content ?? '';
+  }
+
+  async function callFirstWorkingEndpoint(message){
+    const endpoints = ['/chat','/qa','/ask','/assistant','/llm'];
+    for (const ep of endpoints){
+      try{
+        const res = await fetch(`${API_BASE}${ep}`,{
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ q: message, message })
+        });
+        if(!res.ok) continue;
+        const data = await res.json().catch(()=> ({}));
+        const text = normalizeBotText(data);
+        if (text && String(text).trim().length) return text;
+        // Si no trae texto pero hay ok, devolvemos JSON pretty
+        return JSON.stringify(data);
+      }catch(_e){ /* intenta el próximo */ }
+    }
+    throw new Error('No se encontró endpoint de chat disponible.');
+  }
+
+  async function sendChat(){
+    const txt = (chatInput.value||'').trim();
+    if(!txt) return;
+    addMsg(txt, 'me');
+    chatInput.value='';
+    const typing = addMsg('Escribiendo…', 'typing');
+    try{
+      const reply = await callFirstWorkingEndpoint(txt);
+      typing.remove();
+      addMsg(String(reply).trim() || 'Sin respuesta.');
+    }catch(err){
+      typing.remove();
+      addMsg('Error: ' + (err?.message || String(err)));
+    }
+  }
+
+  chatSend.addEventListener('click', sendChat);
+  chatInput.addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); sendChat(); } });
+
   run();
 </script>
 </body>

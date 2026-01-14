@@ -1,3 +1,5 @@
+'''
+
 # scraping/realtime_ole_scraper.py
 from flask import jsonify
 from playwright.sync_api import sync_playwright
@@ -437,3 +439,916 @@ if __name__ == "__main__":
         with open("resultados/ole_realtime.json", "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2, ensure_ascii=False)
         print("💾 Guardado en resultados/ole_realtime.json")
+
+'''
+
+'''
+# scraping/realtime_ole_scraper.py
+# — Olé (UberEats) realtime scraper estable —
+# - Captura MUCHOS productos: recorre categorías reales del lateral
+# - Sin eval_on_selector_all (evita TypeError)
+# - Normaliza precios y presentaciones
+# - Devuelve una lista JSON lista para tu main.py
+
+# scraping/realtime_ole_scraper.py
+from flask import jsonify
+from playwright.sync_api import sync_playwright
+import os, re, json
+from datetime import datetime, timezone
+from urllib.parse import urlparse
+
+# ——— Evitar proxys heredados que pueden romper Playwright
+for _k in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"):
+    os.environ.pop(_k, None)
+
+URL = "https://www.ubereats.com/do-en/store/hipermercados-ole-27-de-febrero/J0FwjFWQVMaL5tsuNyPZFA"
+COOKIES = "cookies_ubereats.json"
+
+# Botones/etiquetas que no son categorías reales
+IGNORAR_BTN = {
+    "sign in","sign up","log in","quick view","ver rápido","ver rapido",
+    "best sellers","popular","popular items","similar items","similares","recomendados",
+    "shop","shop your list","your list","join now"
+}
+
+# ----------------- helpers -----------------
+def _now_iso():
+    return datetime.now(timezone.utc).isoformat()
+
+def _normalize_spaces(s: str):
+    return re.sub(r"\s+", " ", (s or "").replace("\u00a0", " ")).strip()
+
+def _text(x):
+    if isinstance(x, dict):
+        v = (x.get("text") or x.get("title") or "").strip()
+        if v:
+            return v
+        t = (x.get("titleBadge") or {}).get("text")
+        if isinstance(t, str) and t.strip():
+            return t.strip()
+        return ""
+    return (x or "").strip()
+
+def _rich_text(rt):
+    try:
+        els = ((rt or {}).get("richTextElements") or [])
+        for el in els:
+            t = _text(el.get("text"))
+            if t:
+                return t
+    except Exception:
+        pass
+    return None
+
+def _get_image(it):
+    url = it.get("imageUrl") or it.get("image")
+    if isinstance(url, dict):
+        url = url.get("url") or url.get("imageUrl")
+    if not url and isinstance(it.get("images"), list) and it["images"]:
+        url = it["images"][0].get("imageUrl")
+    return url
+
+def _digits_to_cents(s: str):
+    if not isinstance(s, str):
+        return None
+    digits = re.sub(r"[^\d]", "", s)
+    return int(digits) if digits else None
+
+def _raw_price_from_item(it):
+    # 1) price entero en centavos
+    p = it.get("price")
+    if isinstance(p, int):
+        return p, None
+
+    # 2) productDetailsItems[].payload.pricingPayload.pricingRichText.accessibilityText
+    try:
+        pdi = it.get("productDetailsItems")
+        if isinstance(pdi, list):
+            for ent in pdi:
+                pr = (((ent or {}).get("payload") or {}).get("pricingPayload") or {}).get("pricingRichText") or {}
+                acc = pr.get("accessibilityText") or pr.get("text")
+                if isinstance(acc, str) and acc.strip():
+                    cents = _digits_to_cents(acc)
+                    if cents is not None:
+                        return cents, acc
+    except Exception:
+        pass
+
+    # 3) priceTagline
+    pt = it.get("priceTagline") or {}
+    for k in ("accessibilityText", "text"):
+        s = pt.get(k)
+        if isinstance(s, str) and s.strip():
+            cents = _digits_to_cents(s)
+            if cents is not None:
+                return cents, s
+    r = pt.get("richTextElements")
+    if isinstance(r, list):
+        for el in r:
+            txt = (((el or {}).get("text") or {}).get("text"))
+            if isinstance(txt, str) and txt.strip():
+                cents = _digits_to_cents(txt)
+                if cents is not None:
+                    return cents, txt
+    return None, None
+
+def _is_liquid(nombre: str):
+    n = (nombre or "").lower()
+    LIQ = [
+        "leche","jugo","zumo","aceite","agua","refresco","soda","malta","bebida",
+        "yogurt","yoghurt","yogur","salsa","vinagre","caldo","sopa","cerveza","vino",
+        "ron","licor","te ","té ","milk","juice"
+    ]
+    return any(k in n for k in LIQ)
+
+_WORD2NUM = {
+    "one":1,"two":2,"three":3,"four":4,"five":5,"six":6,"seven":7,"eight":8,"nine":9,"ten":10,
+    "uno":1,"dos":2,"tres":3,"cuatro":4,"cinco":5,"seis":6,"siete":7,"ocho":8,"nueve":9,"diez":10,
+}
+
+def _parse_pack(nombre):
+    s = _normalize_spaces(nombre).lower()
+    m = re.search(r"\b([a-z]+|\d+)\s*pack\b.*?\b(\d+(?:\.\d+)?)\s*(ml|g|gr|kg|l|lt|oz)\b", s, re.I)
+    if m:
+        c = m.group(1)
+        cnt = _WORD2NUM.get(c)
+        if cnt is None:
+            try: cnt = int(c)
+            except Exception: cnt = None
+        size = float(m.group(2))
+        unit = m.group(3).lower().replace("gr","g").replace("lt","l")
+        if cnt and size and unit:
+            return (cnt, size, unit)
+    m2 = re.search(r"\b(\d+)\s*[xX]\s*(\d+(?:\.\d+)?)\s*(ml|g|gr|kg|l|lt|oz)\b", s)
+    if m2:
+        return (int(m2.group(1)), float(m2.group(2)), m2.group(3).lower().replace("gr","g").replace("lt","l"))
+    m3 = re.search(r"\bpack(?:\s*de)?\s*(\d+)\b.*?\b(\d+(?:\.\d+)?)\s*(ml|g|gr|kg|l|lt|oz)\b", s)
+    if m3:
+        return (int(m3.group(1)), float(m3.group(2)), m3.group(3).lower().replace("gr","g").replace("lt","l"))
+    return None
+
+def _unit_to_base(amount, unit, as_liquid=False):
+    u = unit.lower()
+    if u == "ml": return float(amount), "ml"
+    if u in ("l","lt"): return float(amount)*1000.0, "ml"
+    if u in ("g","gr"): return float(amount), "g"
+    if u == "kg": return float(amount)*1000.0, "g"
+    if u == "oz":
+        if as_liquid: return float(amount)*29.5735, "ml"
+        else: return float(amount)*28.3495, "g"
+    return 1.0, "unit"
+
+def _infer_presentation(nombre, precio_pretty, categoria):
+    n = _normalize_spaces(nombre or "")
+    p = _normalize_spaces(precio_pretty or "")
+    if "/lb" in p.lower() or re.search(r"\bpor\s+libras?\b", n.lower()):
+        return "1 lb", 453.592, "g"
+    if re.search(r"\bpor\s+unidad\b", n.lower()) or re.search(r"\bunidad(es)?\b", n.lower()):
+        return "1 unidad", 1.0, "unit"
+    pack = _parse_pack(n)
+    if pack:
+        cnt, size, unit = pack
+        qb, um = _unit_to_base(size, unit, as_liquid=_is_liquid(n))
+        return f"{cnt}x{int(size) if float(size).is_integer() else size} {unit}", cnt * qb, um
+    m = re.search(r"\b(\d+(?:\.\d+)?)\s*(ml|g|gr|kg|l|lt|oz)\b", n.lower())
+    if m:
+        amount = float(m.group(1)); unit = m.group(2)
+        qb, um = _unit_to_base(amount, unit, as_liquid=_is_liquid(n))
+        pres = f"{int(amount) if amount.is_integer() else amount} {unit}"
+        return pres, qb, um
+    return None, 1.0, "unit"
+
+def _store_slug_from_url(url):
+    try:
+        path = urlparse(url).path
+        parts = [p for p in path.split("/") if p]
+        idx = parts.index("store")
+        return parts[idx+1] if len(parts) > idx+1 else None
+    except Exception:
+        return None
+
+def _find_first_key(d, keys):
+    if isinstance(d, dict):
+        for k in keys:
+            if k in d and d[k]:
+                return d[k]
+        for v in d.values():
+            r = _find_first_key(v, keys)
+            if r is not None:
+                return r
+    elif isinstance(d, list):
+        for v in d:
+            r = _find_first_key(v, keys)
+            if r is not None:
+                return r
+    return None
+
+def _uuid_like(s):
+    return isinstance(s, str) and re.fullmatch(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", s) is not None
+
+def _extract_store_uuid(captured_blobs):
+    for blob, _ in captured_blobs:
+        val = _find_first_key(blob, ["storeUuid", "storeUUID", "store_id"])
+        if isinstance(val, str) and _uuid_like(val):
+            return val
+    for blob, _ in captured_blobs:
+        data = (blob or {}).get("data") or {}
+        csm = data.get("catalogSectionsMap") or blob.get("catalogSectionsMap")
+        if isinstance(csm, dict):
+            for k in csm.keys():
+                if _uuid_like(k):
+                    return k
+    for blob, _ in captured_blobs:
+        store_obj = _find_first_key(blob, ["store", "storeInfoMetadata", "vendor"])
+        if isinstance(store_obj, dict):
+            for k in ("uuid", "storeUuid", "storeUUID"):
+                v = store_obj.get(k)
+                if isinstance(v, str) and _uuid_like(v):
+                    return v
+    return None
+
+# ----------------- main -----------------
+def obtener_productos_ole():
+    captured = []
+
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)  # ← corregido
+        ctx = browser.new_context(storage_state=COOKIES) if os.path.exists(COOKIES) else browser.new_context()
+        page = ctx.new_page()
+        page.set_default_timeout(90000)
+
+        INTERESTING = (
+            "getCatalogPresentationV2", "getCatalogPresentation", "catalogPresentation",
+            "getStoreV1", "getStore", "/menu", "getMenuItemV1", "getMenuItem"
+        )
+        current_cat_ctx = {"value": None}
+
+        def on_resp(resp):
+            try:
+                if any(k in resp.url for k in INTERESTING):
+                    ctype = (resp.headers.get("content-type") or "").lower()
+                    if "application/json" in ctype or "text/plain" in ctype or "javascript" in ctype:
+                        try:
+                            data = resp.json()
+                        except Exception:
+                            txt = resp.text() or ""
+                            i = txt.find("{")
+                            data = None
+                            if i != -1:
+                                try:
+                                    data = json.loads(txt[i:])
+                                except Exception:
+                                    data = None
+                        if data:
+                            captured.append((data, current_cat_ctx["value"]))
+            except Exception:
+                pass
+
+        page.on("response", on_resp)
+
+        page.goto(URL, wait_until="domcontentloaded", timeout=120000)
+
+        # Clics en la navegación lateral para hidratar todas las secciones
+        try:
+            nav = None
+            for sel in ["nav[role='navigation']", "aside nav", "[data-testid='store-section-list'] nav"]:
+                nav = page.query_selector(sel)
+                if nav:
+                    break
+
+            buttons = nav.query_selector_all("button") if nav else []
+            if not buttons:
+                buttons = page.query_selector_all("button")
+
+            seen_names = set()
+            for btn in buttons:
+                try:
+                    name = (btn.inner_text() or "").strip()
+                except Exception:
+                    continue
+                low = name.lower()
+                if (not name) or len(name) > 60 or low in IGNORAR_BTN or name in seen_names:
+                    continue
+                if not re.search(r"[A-Za-zÁÉÍÓÚÑáéíóúñ]", name):
+                    continue
+
+                seen_names.add(name)
+                current_cat_ctx["value"] = name
+                try:
+                    btn.click(force=True)
+                except Exception:
+                    try:
+                        btn.press("Enter")
+                    except Exception:
+                        pass
+                page.wait_for_timeout(600)
+        except Exception:
+            pass
+
+        # Scroll profundo para forzar más XHR
+        prev_h = 0
+        for _ in range(18):
+            page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+            page.wait_for_timeout(550)
+            h = page.evaluate("document.body.scrollHeight")
+            if h == prev_h:
+                break
+            prev_h = h
+
+        page.wait_for_timeout(900)
+        browser.close()
+
+    # ---------- mapa de categorías por UUID ----------
+    uuid_to_cat = {}
+    for blob, _ctx in captured:
+        try:
+            data = (blob or {}).get("data") or {}
+            for c in ((data.get("breadcrumbs") or {}).get("breadcrumbItems") or []):
+                uid = c.get("uuid")
+                title = _rich_text(c.get("title")) or _text(c.get("title"))
+                if uid and title:
+                    uuid_to_cat[uid] = title
+            for s in ((data.get("segmentedControlData") or {}).get("segmentedControlItems") or []):
+                uid = s.get("uuid")
+                title = _rich_text(s.get("title")) or _text(s.get("title"))
+                if uid and title:
+                    uuid_to_cat[uid] = title
+        except Exception:
+            pass
+
+    # ---------- recorrer blobs para extraer items ----------
+    def walk(obj, ctx_cat=None, section_uuid=None):
+        out = []
+        if isinstance(obj, dict):
+            payload = (obj.get("payload") or {})
+            std = payload.get("standardItemsPayload") or obj.get("standardItemsPayload")
+
+            std_title = None
+            if isinstance(std, dict):
+                std_title = _text(std.get("title")) or _rich_text(std.get("title"))
+            if std_title:
+                ctx_cat = std_title
+
+            sec_uuid_here = obj.get("catalogSectionUUID") or (std.get("sectionUUID") if isinstance(std, dict) else None)
+            if sec_uuid_here and std_title:
+                uuid_to_cat.setdefault(sec_uuid_here, std_title)
+
+            if isinstance(std, dict):
+                items = std.get("catalogItems") or std.get("items") or []
+                if isinstance(items, dict):
+                    items = list(items.values())
+
+                for it in items:
+                    if not isinstance(it, dict):
+                        continue
+                    nombre = _text(it.get("title") or (it.get("titleBadge") or {}).get("text"))
+                    if not nombre:
+                        continue
+
+                    cents, pretty = _raw_price_from_item(it)
+                    if cents is None:
+                        continue
+
+                    img = _get_image(it)
+
+                    su = it.get("sectionUuid") or sec_uuid_here
+                    ss = it.get("subsectionUuid")
+                    categoria = None
+                    if ss and ss in uuid_to_cat:
+                        categoria = uuid_to_cat[ss]
+                    elif su and su in uuid_to_cat:
+                        categoria = uuid_to_cat[su]
+                    if not categoria:
+                        categoria = ctx_cat or "Sin categoría"
+
+                    is_sold_out = bool(it.get("isSoldOut", False))
+                    is_available = it.get("isAvailable")
+                    availability = (is_available is not False) and (not is_sold_out)
+
+                    prod_uuid = (it.get("productInfo") or {}).get("productUuid") \
+                                or it.get("productUuid") or it.get("uuid")
+
+                    pres, qty_base, unit_meas = _infer_presentation(nombre, pretty, categoria)
+
+                    out.append({
+                        "nombre": nombre.strip(),
+
+                        # —— PRECIOS EN CENTAVOS
+                        "precio": str(int(cents)),
+                        "precio_num": int(cents),
+                        "price": int(cents),
+                        "precio_str": (pretty if isinstance(pretty, str) else None),
+
+                        "image_url": img,
+                        "categoria": categoria,
+
+                        "availability": bool(availability),
+                        "captured_at": _now_iso(),
+                        "category_raw": categoria,
+                        "currency": "DOP",
+                        "is_promo": False,
+                        "is_sold_out": bool(is_sold_out),
+
+                        "presentation": pres,
+                        "quantity_base": float(qty_base),
+                        "unit_measure": unit_meas,
+
+                        "product_uuid": prod_uuid,
+                        "sku_ext": prod_uuid,
+                    })
+
+            for v in obj.values():
+                if isinstance(v, (dict, list)):
+                    out += walk(v, ctx_cat=ctx_cat, section_uuid=sec_uuid_here or section_uuid)
+
+        elif isinstance(obj, list):
+            for v in obj:
+                out += walk(v, ctx_cat=ctx_cat, section_uuid=section_uuid)
+
+        return out
+
+    productos = []
+    for blob, ctx in captured:
+        productos.extend(walk(blob, ctx_cat=ctx))
+
+    # de-dup (nombre, precio_num, image)
+    vistos, salida = set(), []
+    for it in productos:
+        key = (it["nombre"], it["precio_num"], it.get("image_url"))
+        if key not in vistos:
+            vistos.add(key)
+            salida.append(it)
+
+    # ------- anexar store info (slug + uuid) -------
+    store_slug = _store_slug_from_url(URL) or "hipermercados-ole-27-de-febrero"
+    store_uuid = _extract_store_uuid(captured)
+
+    for it in salida:
+        it["store_slug"] = store_slug
+        it["store_uuid"] = store_uuid if isinstance(store_uuid, str) else None
+
+    return jsonify(salida)
+
+# (opcional para probar solo este archivo)
+if __name__ == "__main__":
+    from flask import Flask
+    app = Flask(__name__)
+    with app.app_context():
+        print("Probando Olé…")
+        r = obtener_productos_ole()
+        data = r.get_json(force=True)
+        print("Productos:", len(data))
+        if data:
+            print(json.dumps(data[:5], indent=2, ensure_ascii=False))
+
+            '''
+            # scraping/realtime_ole_scraper.py
+from flask import jsonify
+from playwright.sync_api import sync_playwright
+import os, re, json
+from datetime import datetime, timezone
+from urllib.parse import urlparse
+
+# ——— Evitar proxys heredados que pueden romper Playwright
+for _k in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"):
+    os.environ.pop(_k, None)
+
+URL = "https://www.ubereats.com/do-en/store/hipermercados-ole-27-de-febrero/J0FwjFWQVMaL5tsuNyPZFA"
+COOKIES = "cookies_ubereats.json"
+
+# Botones/etiquetas que no son categorías reales
+IGNORAR_BTN = {
+    "sign in","sign up","log in","quick view","ver rápido","ver rapido",
+    "best sellers","popular","popular items","similar items","similares","recomendados",
+    "shop","shop your list","your list","join now"
+}
+
+# ----------------- helpers -----------------
+def _now_iso():
+    return datetime.now(timezone.utc).isoformat()
+
+def _normalize_spaces(s: str):
+    return re.sub(r"\s+", " ", (s or "").replace("\u00a0", " ")).strip()
+
+def _text(x):
+    if isinstance(x, dict):
+        v = (x.get("text") or x.get("title") or "").strip()
+        if v:
+            return v
+        t = (x.get("titleBadge") or {}).get("text")
+        if isinstance(t, str) and t.strip():
+            return t.strip()
+        return ""
+    return (x or "").strip()
+
+def _rich_text(rt):
+    try:
+        els = ((rt or {}).get("richTextElements") or [])
+        for el in els:
+            t = _text(el.get("text"))
+            if t:
+                return t
+    except Exception:
+        pass
+    return None
+
+def _get_image(it):
+    url = it.get("imageUrl") or it.get("image")
+    if isinstance(url, dict):
+        url = url.get("url") or url.get("imageUrl")
+    if not url and isinstance(it.get("images"), list) and it["images"]:
+        url = it["images"][0].get("imageUrl")
+    return url
+
+def _digits_to_cents(s: str):
+    if not isinstance(s, str):
+        return None
+    digits = re.sub(r"[^\d]", "", s)
+    return int(digits) if digits else None
+
+def _raw_price_from_item(it):
+    # 1) price entero en centavos
+    p = it.get("price")
+    if isinstance(p, int):
+        return p, None
+
+    # 2) productDetailsItems[].payload.pricingPayload.pricingRichText.accessibilityText
+    try:
+        pdi = it.get("productDetailsItems")
+        if isinstance(pdi, list):
+            for ent in pdi:
+                pr = (((ent or {}).get("payload") or {}).get("pricingPayload") or {}).get("pricingRichText") or {}
+                acc = pr.get("accessibilityText") or pr.get("text")
+                if isinstance(acc, str) and acc.strip():
+                    cents = _digits_to_cents(acc)
+                    if cents is not None:
+                        return cents, acc
+    except Exception:
+        pass
+
+    # 3) priceTagline
+    pt = it.get("priceTagline") or {}
+    for k in ("accessibilityText", "text"):
+        s = pt.get(k)
+        if isinstance(s, str) and s.strip():
+            cents = _digits_to_cents(s)
+            if cents is not None:
+                return cents, s
+    r = pt.get("richTextElements")
+    if isinstance(r, list):
+        for el in r:
+            txt = (((el or {}).get("text") or {}).get("text"))
+            if isinstance(txt, str) and txt.strip():
+                cents = _digits_to_cents(txt)
+                if cents is not None:
+                    return cents, txt
+    return None, None
+
+def _is_liquid(nombre: str):
+    n = (nombre or "").lower()
+    LIQ = [
+        "leche","jugo","zumo","aceite","agua","refresco","soda","malta","bebida",
+        "yogurt","yoghurt","yogur","salsa","vinagre","caldo","sopa","cerveza","vino",
+        "ron","licor","te ","té ","milk","juice"
+    ]
+    return any(k in n for k in LIQ)
+
+_WORD2NUM = {
+    "one":1,"two":2,"three":3,"four":4,"five":5,"six":6,"seven":7,"eight":8,"nine":9,"ten":10,
+    "uno":1,"dos":2,"tres":3,"cuatro":4,"cinco":5,"seis":6,"siete":7,"ocho":8,"nueve":9,"diez":10,
+}
+
+def _parse_pack(nombre):
+    s = _normalize_spaces(nombre).lower()
+    m = re.search(r"\b([a-z]+|\d+)\s*pack\b.*?\b(\d+(?:\.\d+)?)\s*(ml|g|gr|kg|l|lt|oz)\b", s, re.I)
+    if m:
+        c = m.group(1)
+        cnt = _WORD2NUM.get(c)
+        if cnt is None:
+            try: cnt = int(c)
+            except Exception: cnt = None
+        size = float(m.group(2))
+        unit = m.group(3).lower().replace("gr","g").replace("lt","l")
+        if cnt and size and unit:
+            return (cnt, size, unit)
+    m2 = re.search(r"\b(\d+)\s*[xX]\s*(\d+(?:\.\d+)?)\s*(ml|g|gr|kg|l|lt|oz)\b", s)
+    if m2:
+        return (int(m2.group(1)), float(m2.group(2)), m2.group(3).lower().replace("gr","g").replace("lt","l"))
+    m3 = re.search(r"\bpack(?:\s*de)?\s*(\d+)\b.*?\b(\d+(?:\.\d+)?)\s*(ml|g|gr|kg|l|lt|oz)\b", s)
+    if m3:
+        return (int(m3.group(1)), float(m3.group(2)), m3.group(3).lower().replace("gr","g").replace("lt","l"))
+    return None
+
+def _unit_to_base(amount, unit, as_liquid=False):
+    u = unit.lower()
+    if u == "ml": return float(amount), "ml"
+    if u in ("l","lt"): return float(amount)*1000.0, "ml"
+    if u in ("g","gr"): return float(amount), "g"
+    if u == "kg": return float(amount)*1000.0, "g"
+    if u == "oz":
+        if as_liquid: return float(amount)*29.5735, "ml"
+        else: return float(amount)*28.3495, "g"
+    return 1.0, "unit"
+
+def _infer_presentation(nombre, precio_pretty, categoria):
+    n = _normalize_spaces(nombre or "")
+    p = _normalize_spaces(precio_pretty or "")
+    if "/lb" in p.lower() or re.search(r"\bpor\s+libras?\b", n.lower()):
+        return "1 lb", 453.592, "g"
+    if re.search(r"\bpor\s+unidad\b", n.lower()) or re.search(r"\bunidad(es)?\b", n.lower()):
+        return "1 unidad", 1.0, "unit"
+    pack = _parse_pack(n)
+    if pack:
+        cnt, size, unit = pack
+        qb, um = _unit_to_base(size, unit, as_liquid=_is_liquid(n))
+        return f"{cnt}x{int(size) if float(size).is_integer() else size} {unit}", cnt * qb, um
+    m = re.search(r"\b(\d+(?:\.\d+)?)\s*(ml|g|gr|kg|l|lt|oz)\b", n.lower())
+    if m:
+        amount = float(m.group(1)); unit = m.group(2)
+        qb, um = _unit_to_base(amount, unit, as_liquid=_is_liquid(n))
+        pres = f"{int(amount) if amount.is_integer() else amount} {unit}"
+        return pres, qb, um
+    return None, 1.0, "unit"
+
+def _store_slug_from_url(url):
+    try:
+        path = urlparse(url).path
+        parts = [p for p in path.split("/") if p]
+        idx = parts.index("store")
+        return parts[idx+1] if len(parts) > idx+1 else None
+    except Exception:
+        return None
+
+def _find_first_key(d, keys):
+    if isinstance(d, dict):
+        for k in keys:
+            if k in d and d[k]:
+                return d[k]
+        for v in d.values():
+            r = _find_first_key(v, keys)
+            if r is not None:
+                return r
+    elif isinstance(d, list):
+        for v in d:
+            r = _find_first_key(v, keys)
+            if r is not None:
+                return r
+    return None
+
+def _uuid_like(s):
+    return isinstance(s, str) and re.fullmatch(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", s) is not None
+
+def _extract_store_uuid(captured_blobs):
+    for blob, _ in captured_blobs:
+        val = _find_first_key(blob, ["storeUuid", "storeUUID", "store_id"])
+        if isinstance(val, str) and _uuid_like(val):
+            return val
+    for blob, _ in captured_blobs:
+        data = (blob or {}).get("data") or {}
+        csm = data.get("catalogSectionsMap") or blob.get("catalogSectionsMap")
+        if isinstance(csm, dict):
+            for k in csm.keys():
+                if _uuid_like(k):
+                    return k
+    for blob, _ in captured_blobs:
+        store_obj = _find_first_key(blob, ["store", "storeInfoMetadata", "vendor"])
+        if isinstance(store_obj, dict):
+            for k in ("uuid", "storeUuid", "storeUUID"):
+                v = store_obj.get(k)
+                if isinstance(v, str) and _uuid_like(v):
+                    return v
+    return None
+
+# ----------------- main -----------------
+def obtener_productos_ole():
+    captured = []
+
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)  # ← corregido
+        ctx = browser.new_context(storage_state=COOKIES) if os.path.exists(COOKIES) else browser.new_context()
+        page = ctx.new_page()
+        page.set_default_timeout(90000)
+
+        INTERESTING = (
+            "getCatalogPresentationV2", "getCatalogPresentation", "catalogPresentation",
+            "getStoreV1", "getStore", "/menu", "getMenuItemV1", "getMenuItem"
+        )
+        current_cat_ctx = {"value": None}
+
+        def on_resp(resp):
+            try:
+                if any(k in resp.url for k in INTERESTING):
+                    ctype = (resp.headers.get("content-type") or "").lower()
+                    if "application/json" in ctype or "text/plain" in ctype or "javascript" in ctype:
+                        try:
+                            data = resp.json()
+                        except Exception:
+                            txt = resp.text() or ""
+                            i = txt.find("{")
+                            data = None
+                            if i != -1:
+                                try:
+                                    data = json.loads(txt[i:])
+                                except Exception:
+                                    data = None
+                        if data:
+                            captured.append((data, current_cat_ctx["value"]))
+            except Exception:
+                pass
+
+        page.on("response", on_resp)
+
+        page.goto(URL, wait_until="domcontentloaded", timeout=120000)
+
+        # Clics en la navegación lateral para hidratar todas las secciones
+        try:
+            nav = None
+            for sel in ["nav[role='navigation']", "aside nav", "[data-testid='store-section-list'] nav"]:
+                nav = page.query_selector(sel)
+                if nav:
+                    break
+
+            buttons = nav.query_selector_all("button") if nav else []
+            if not buttons:
+                buttons = page.query_selector_all("button")
+
+            seen_names = set()
+            for btn in buttons:
+                try:
+                    name = (btn.inner_text() or "").strip()
+                except Exception:
+                    continue
+                low = name.lower()
+                if (not name) or len(name) > 60 or low in IGNORAR_BTN or name in seen_names:
+                    continue
+                if not re.search(r"[A-Za-zÁÉÍÓÚÑáéíóúñ]", name):
+                    continue
+
+                seen_names.add(name)
+                current_cat_ctx["value"] = name
+                try:
+                    btn.click(force=True)
+                except Exception:
+                    try:
+                        btn.press("Enter")
+                    except Exception:
+                        pass
+                page.wait_for_timeout(600)
+        except Exception:
+            pass
+
+        # Scroll profundo para forzar más XHR
+        prev_h = 0
+        for _ in range(18):
+            page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+            page.wait_for_timeout(550)
+            h = page.evaluate("document.body.scrollHeight")
+            if h == prev_h:
+                break
+            prev_h = h
+
+        page.wait_for_timeout(900)
+        browser.close()
+
+    # ---------- mapa de categorías por UUID ----------
+    uuid_to_cat = {}
+    for blob, _ctx in captured:
+        try:
+            data = (blob or {}).get("data") or {}
+            for c in ((data.get("breadcrumbs") or {}).get("breadcrumbItems") or []):
+                uid = c.get("uuid")
+                title = _rich_text(c.get("title")) or _text(c.get("title"))
+                if uid and title:
+                    uuid_to_cat[uid] = title
+            for s in ((data.get("segmentedControlData") or {}).get("segmentedControlItems") or []):
+                uid = s.get("uuid")
+                title = _rich_text(s.get("title")) or _text(s.get("title"))
+                if uid and title:
+                    uuid_to_cat[uid] = title
+        except Exception:
+            pass
+
+    # ---------- recorrer blobs para extraer items ----------
+    def walk(obj, ctx_cat=None, section_uuid=None):
+        out = []
+        if isinstance(obj, dict):
+            payload = (obj.get("payload") or {})
+            std = payload.get("standardItemsPayload") or obj.get("standardItemsPayload")
+
+            std_title = None
+            if isinstance(std, dict):
+                std_title = _text(std.get("title")) or _rich_text(std.get("title"))
+            if std_title:
+                ctx_cat = std_title
+
+            sec_uuid_here = obj.get("catalogSectionUUID") or (std.get("sectionUUID") if isinstance(std, dict) else None)
+            if sec_uuid_here and std_title:
+                uuid_to_cat.setdefault(sec_uuid_here, std_title)
+
+            if isinstance(std, dict):
+                items = std.get("catalogItems") or std.get("items") or []
+                if isinstance(items, dict):
+                    items = list(items.values())
+
+                for it in items:
+                    if not isinstance(it, dict):
+                        continue
+                    nombre = _text(it.get("title") or (it.get("titleBadge") or {}).get("text"))
+                    if not nombre:
+                        continue
+
+                    cents, pretty = _raw_price_from_item(it)
+                    if cents is None:
+                        continue
+
+                    img = _get_image(it)
+
+                    su = it.get("sectionUuid") or sec_uuid_here
+                    ss = it.get("subsectionUuid")
+                    categoria = None
+                    if ss and ss in uuid_to_cat:
+                        categoria = uuid_to_cat[ss]
+                    elif su and su in uuid_to_cat:
+                        categoria = uuid_to_cat[su]
+                    if not categoria:
+                        categoria = ctx_cat or "Sin categoría"
+
+                    is_sold_out = bool(it.get("isSoldOut", False))
+                    is_available = it.get("isAvailable")
+                    availability = (is_available is not False) and (not is_sold_out)
+
+                    prod_uuid = (it.get("productInfo") or {}).get("productUuid") \
+                                or it.get("productUuid") or it.get("uuid")
+
+                    pres, qty_base, unit_meas = _infer_presentation(nombre, pretty, categoria)
+
+                    out.append({
+                        "nombre": nombre.strip(),
+
+                        # —— PRECIOS EN CENTAVOS
+                        "precio": str(int(cents)),
+                        "precio_num": int(cents),
+                        "price": int(cents),
+                        "precio_str": (pretty if isinstance(pretty, str) else None),
+
+                        "image_url": img,
+                        "categoria": categoria,
+
+                        "availability": bool(availability),
+                        "captured_at": _now_iso(),
+                        "category_raw": categoria,
+                        "currency": "DOP",
+                        "is_promo": False,
+                        "is_sold_out": bool(is_sold_out),
+
+                        "presentation": pres,
+                        "quantity_base": float(qty_base),
+                        "unit_measure": unit_meas,
+
+                        "product_uuid": prod_uuid,
+                        "sku_ext": prod_uuid,
+                    })
+
+            for v in obj.values():
+                if isinstance(v, (dict, list)):
+                    out += walk(v, ctx_cat=ctx_cat, section_uuid=sec_uuid_here or section_uuid)
+
+        elif isinstance(obj, list):
+            for v in obj:
+                out += walk(v, ctx_cat=ctx_cat, section_uuid=section_uuid)
+
+        return out
+
+    productos = []
+    for blob, ctx in captured:
+        productos.extend(walk(blob, ctx_cat=ctx))
+
+    # de-dup (nombre, precio_num, image)
+    vistos, salida = set(), []
+    for it in productos:
+        key = (it["nombre"], it["precio_num"], it.get("image_url"))
+        if key not in vistos:
+            vistos.add(key)
+            salida.append(it)
+
+    # ------- anexar store info (slug + uuid) -------
+    store_slug = _store_slug_from_url(URL) or "hipermercados-ole-27-de-febrero"
+    store_uuid = _extract_store_uuid(captured)
+
+    for it in salida:
+        it["store_slug"] = store_slug
+        it["store_uuid"] = store_uuid if isinstance(store_uuid, str) else None
+
+    return jsonify(salida)
+
+# (opcional para probar solo este archivo)
+if __name__ == "__main__":
+    from flask import Flask
+    app = Flask(__name__)
+    with app.app_context():
+        print("Probando Olé…")
+        r = obtener_productos_ole()
+        data = r.get_json(force=True)
+        print("Productos:", len(data))
+        if data:
+            print(json.dumps(data[:5], indent=2, ensure_ascii=False))
